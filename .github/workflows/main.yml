@@ -1,0 +1,63 @@
+name: Build VocalMood (macOS Universal VST3 + AU + Standalone)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (Universal arm64 + x86_64)
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DJUCE_COPY_PLUGIN_AFTER_BUILD=OFF
+
+      - name: Build VST3, AU, and Standalone
+        run: |
+          cmake --build build --config Release --target VocalMood_VST3 VocalMood_AU VocalMood_Standalone --parallel
+
+      - name: Ad-hoc codesign and package VocalMood_v1.0_macOS.zip
+        run: |
+          mkdir -p dist/VocalMood_macOS
+          cp -R build/VocalMood_artefacts/Release/VST3/VocalMood.vst3 dist/VocalMood_macOS/
+          cp -R build/VocalMood_artefacts/Release/AU/VocalMood.component dist/VocalMood_macOS/
+          cp -R build/VocalMood_artefacts/Release/Standalone/VocalMood.app dist/VocalMood_macOS/
+
+          codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.vst3
+          codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.component
+          codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.app
+
+          cat << 'EOF' > dist/VocalMood_macOS/INSTALL_MAC.txt
+          ======================================================================
+            VOCAL MOOD // VM-01 (v1.0.0 — macOS Universal: Apple Silicon & Intel)
+          ======================================================================
+
+          INSTALLATION:
+          1. Copy VocalMood.vst3      -> /Library/Audio/Plug-Ins/VST3/
+          2. Copy VocalMood.component -> /Library/Audio/Plug-Ins/Components/  (Logic Pro / GarageBand AU)
+          3. Copy VocalMood.app       -> /Applications/  (Standalone)
+
+          NOTE: If macOS Gatekeeper warns on first launch, run in Terminal:
+            xattr -cr /Library/Audio/Plug-Ins/VST3/VocalMood.vst3
+            xattr -cr /Library/Audio/Plug-Ins/Components/VocalMood.component
+            xattr -cr /Applications/VocalMood.app
+          ======================================================================
+          EOF
+
+          cd dist/VocalMood_macOS
+          zip -r ../VocalMood_v1.0_macOS.zip .
+
+      - name: Upload macOS Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VocalMood_v1.0_macOS
+          path: dist/VocalMood_v1.0_macOS.zip
