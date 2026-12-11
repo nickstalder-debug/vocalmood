@@ -10,6 +10,16 @@
 namespace vm::dsp
 {
 
+enum class DeviceModel : int
+{
+    Telephone  = 0,
+    AmRadio    = 1,
+    Megaphone  = 2,
+    Dictaphone = 3,
+    Vinyl      = 4,
+    Cassette   = 5
+};
+
 enum class TextureType : int
 {
     Vinyl  = 0,
@@ -20,13 +30,15 @@ enum class TextureType : int
 
 struct MoodParams
 {
-    float bandwidth   = 0.25f; // 0..1 (Fullrange -> Narrow Radio/Telephone)
-    float drive       = 0.30f; // 0..1 (Analog Saturation & Lo-Fi Grit)
-    float wobble      = 0.15f; // 0..1 (Tape Wow & Flutter)
-    float texture     = 0.25f; // 0..1 (Procedural Noise/Atmosphere Level)
-    TextureType textureType = TextureType::Vinyl;
-    float space       = 0.20f; // 0..1 (Compact Reflections -> Hallway/Memory)
-    float mix         = 0.90f; // 0..1 (Equal-Power Dry/Wet)
+    DeviceModel device      = DeviceModel::AmRadio;
+    float bandwidth         = 0.80f; // 0..1 (Device Character Intensity)
+    float drive             = 0.45f; // 0..1 (Analog Saturation & Grit)
+    float wobble            = 0.18f; // 0..1 (Tape Wow & Flutter)
+    float texture           = 0.35f; // 0..1 (Procedural Noise/Atmosphere Level)
+    TextureType textureType = TextureType::Static;
+    float space             = 0.20f; // 0..1 (Compact Reflections -> Hallway/Memory)
+    float duck              = 0.35f; // 0..1 (Auto Vocal Ducking on Space & Texture)
+    float mix               = 0.95f; // 0..1 (Equal-Power Dry/Wet)
 };
 
 //==============================================================================
@@ -102,61 +114,119 @@ private:
 };
 
 //==============================================================================
-// 1. Bandpass & Speaker-EQ (24 dB/oct HPF + 24 dB/oct LPF + Speaker Mid-Peak)
+// 1. Modeled Speaker & Device EQ (6 Authentic Hardware Profiles + Mono Collapse)
 //==============================================================================
 class SpeakerBandwidthEQ
 {
 public:
-    struct CurveParams
+    struct DeviceProfile
     {
-        float hpfHz    = 20.0f;
-        float lpfHz    = 20000.0f;
-        float midHz    = 1550.0f;
-        float midQ     = 1.4f;
-        float midDb    = 0.0f;
+        float targetHpfHz;
+        float targetLpfHz;
+        float peak1Hz;
+        float peak1Q;
+        float peak1Db;
+        float peak2Hz;
+        float peak2Q;
+        float peak2Db;
+        float driveBias;      // Device-specific saturation character multiplier
+        float asymFactor;     // Asymmetric clipping character
+        bool  monoCollapse;   // Authentic mono speaker collapse
     };
 
-    [[nodiscard]] static CurveParams computeCurve (float bandwidth01) noexcept
+    struct CurveParams
+    {
+        float hpfHz   = 20.0f;
+        float lpfHz   = 20000.0f;
+        float peak1Hz = 1600.0f;
+        float peak1Q  = 1.5f;
+        float peak1Db = 0.0f;
+        float peak2Hz = 900.0f;
+        float peak2Q  = 1.2f;
+        float peak2Db = 0.0f;
+        bool  mono    = false;
+    };
+
+    [[nodiscard]] static constexpr DeviceProfile getDeviceProfile (DeviceModel model) noexcept
+    {
+        switch (model)
+        {
+            case DeviceModel::Telephone:
+                // Carbon-mic handset: tight 340 Hz - 3.3 kHz, nasal 1.85 kHz peak, full Mono
+                return { 340.0f, 3300.0f, 1850.0f, 2.55f, 8.5f,  780.0f, 1.4f, -2.5f, 1.25f, 0.26f, true };
+
+            case DeviceModel::AmRadio:
+                // 1940s tube table radio: wooden box warmth + resonant speaker cone, full Mono
+                return { 240.0f, 4100.0f, 2100.0f, 2.00f, 5.5f,  920.0f, 1.6f,  4.2f, 1.15f, 0.22f, true };
+
+            case DeviceModel::Megaphone:
+                // Bullhorn PA: aggressive 520 Hz - 3.5 kHz, piercing horn resonance, heavy Mono
+                return { 520.0f, 3500.0f, 1650.0f, 3.10f, 10.5f, 2850.0f, 2.2f, 3.5f, 1.65f, 0.36f, true };
+
+            case DeviceModel::Dictaphone:
+                // Microcassette voice memo: crisp vocal intelligibility peak, lo-fi Mono
+                return { 290.0f, 4800.0f, 2400.0f, 1.90f, 6.0f,  420.0f, 1.1f, -3.0f, 1.10f, 0.20f, true };
+
+            case DeviceModel::Vinyl:
+                // Warm hi-fi turntable: gentle bass rolloff, warm 220 Hz body, silky top, Stereo
+                return { 55.0f, 12800.0f, 220.0f,  0.90f, 2.8f,  3400.0f, 1.1f, -1.8f, 0.90f, 0.16f, false };
+
+            case DeviceModel::Cassette:
+                // Ferric cassette deck: classic head bump @ 120 Hz + smooth HF rolloff, Stereo
+                return { 72.0f, 9200.0f,  125.0f,  1.25f, 3.2f,  2600.0f, 0.9f,  1.5f, 1.05f, 0.19f, false };
+        }
+
+        return { 240.0f, 4100.0f, 2100.0f, 2.00f, 5.5f, 920.0f, 1.6f, 4.2f, 1.15f, 0.22f, true };
+    }
+
+    [[nodiscard]] static CurveParams computeCurve (float bandwidth01, DeviceModel model) noexcept
     {
         const float bw = juce::jlimit (0.0f, 1.0f, bandwidth01);
+        const auto p = getDeviceProfile (model);
 
-        // Logarithmic sweep: HPF 20 Hz -> 760 Hz, LPF 20000 Hz -> 1850 Hz
-        const float hpCurve = std::pow (bw, 1.15f);
-        const float lpCurve = std::pow (bw, 0.90f);
+        const float hpCurve = std::pow (bw, 1.08f);
+        const float lpCurve = std::pow (bw, 0.92f);
 
         CurveParams c;
-        c.hpfHz = 20.0f * std::pow (760.0f / 20.0f, hpCurve);
-        c.lpfHz = 20000.0f * std::pow (1850.0f / 20000.0f, lpCurve);
-        c.midHz = juce::jmap (bw, 1300.0f, 1950.0f);
-        c.midQ  = juce::jmap (bw, 1.20f, 2.35f);
-        c.midDb = 7.2f * std::pow (bw, 1.15f);
+        c.hpfHz   = 20.0f * std::pow (p.targetHpfHz / 20.0f, hpCurve);
+        c.lpfHz   = 20000.0f * std::pow (p.targetLpfHz / 20000.0f, lpCurve);
+        c.peak1Hz = p.peak1Hz;
+        c.peak1Q  = juce::jmap (bw, 0.9f, p.peak1Q);
+        c.peak1Db = p.peak1Db * std::pow (bw, 1.1f);
+        c.peak2Hz = p.peak2Hz;
+        c.peak2Q  = juce::jmap (bw, 0.9f, p.peak2Q);
+        c.peak2Db = p.peak2Db * std::pow (bw, 1.1f);
+        c.mono    = p.monoCollapse && (bw > 0.05f);
         return c;
     }
 
-    /**
-     * Analytic magnitude response (in dB) at freqHz for the UI MoodVisualizer.
-     */
-    [[nodiscard]] static float getMagnitudeDb (float freqHz, float bandwidth01) noexcept
+    [[nodiscard]] static float getMagnitudeDb (float freqHz, float bandwidth01, DeviceModel model) noexcept
     {
-        const auto c = computeCurve (bandwidth01);
+        const auto c = computeCurve (bandwidth01, model);
         const float f = juce::jmax (10.0f, freqHz);
 
-        // 4th-order Butterworth-like cascaded HPF & LPF
         const float rHp = c.hpfHz / f;
-        const float hpMagSq = 1.0f / std::pow (1.0f + std::pow (rHp, 4.0f), 1.0f);
+        const float hpMagSq = 1.0f / (1.0f + std::pow (rHp, 4.0f));
 
         const float rLp = f / c.lpfHz;
-        const float lpMagSq = 1.0f / std::pow (1.0f + std::pow (rLp, 4.0f), 1.0f);
+        const float lpMagSq = 1.0f / (1.0f + std::pow (rLp, 4.0f));
 
-        // Midrange peaking bell magnitude
-        const float A = std::pow (10.0f, c.midDb / 40.0f);
-        const float x = (f / c.midHz) - (c.midHz / f);
-        const float qx = c.midQ * x;
-        const float num = 1.0f + (qx * qx) / (A * A);
-        const float den = 1.0f + (qx * qx) * (A * A);
-        const float bellMagSq = (A * A) * (num / juce::jmax (1.0e-6f, den));
+        auto bellMagSq = [f] (float centerHz, float q, float gainDb) noexcept -> float
+        {
+            if (std::abs (gainDb) < 0.01f)
+                return 1.0f;
+            const float A = std::pow (10.0f, gainDb / 40.0f);
+            const float x = (f / centerHz) - (centerHz / f);
+            const float qx = q * x;
+            const float num = 1.0f + (qx * qx) / (A * A);
+            const float den = 1.0f + (qx * qx) * (A * A);
+            return (A * A) * (num / juce::jmax (1.0e-6f, den));
+        };
 
-        const float totalMag = std::sqrt (juce::jmax (1.0e-9f, hpMagSq * lpMagSq * bellMagSq));
+        const float b1 = bellMagSq (c.peak1Hz, c.peak1Q, c.peak1Db);
+        const float b2 = bellMagSq (c.peak2Hz, c.peak2Q, c.peak2Db);
+
+        const float totalMag = std::sqrt (juce::jmax (1.0e-9f, hpMagSq * lpMagSq * b1 * b2));
         return juce::jlimit (-30.0f, 15.0f, 20.0f * std::log10 (totalMag));
     }
 
@@ -164,7 +234,7 @@ public:
     {
         sampleRate = juce::jmax (8000.0, sr);
         reset();
-        updateCoefficients (0.0f);
+        updateCoefficients (0.0f, DeviceModel::AmRadio);
     }
 
     void reset() noexcept
@@ -175,47 +245,62 @@ public:
             hp2[ch].reset();
             lp1[ch].reset();
             lp2[ch].reset();
-            midBell[ch].reset();
+            bell1[ch].reset();
+            bell2[ch].reset();
         }
         lastBandwidth = -1.0f;
+        lastModel = static_cast<DeviceModel> (-1);
     }
 
-    void processStereo (float& l, float& r, float bandwidth01) noexcept
+    void processStereo (float& l, float& r, float bandwidth01, DeviceModel model) noexcept
     {
-        if (std::abs (bandwidth01 - lastBandwidth) > 0.0004f)
-            updateCoefficients (bandwidth01);
+        if (std::abs (bandwidth01 - lastBandwidth) > 0.0004f || model != lastModel)
+            updateCoefficients (bandwidth01, model);
 
         if (bandwidth01 <= 0.001f)
             return;
 
-        // Subtle crossfade near 0% for completely transparent bypass at minimum
-        const float engage = juce::jmin (1.0f, bandwidth01 * 20.0f);
+        const auto profile = getDeviceProfile (model);
+        const float engage = juce::jmin (1.0f, bandwidth01 * 18.0f);
 
-        float wl = l;
+        // Authentic Mono Collapse for Telephone, AM Radio, Megaphone & Dictaphone
+        float srcL = l;
+        float srcR = r;
+        if (profile.monoCollapse)
+        {
+            const float mono = 0.5f * (l + r);
+            const float monoAmt = juce::jmin (1.0f, bandwidth01 * 2.5f);
+            srcL = l + (mono - l) * monoAmt;
+            srcR = r + (mono - r) * monoAmt;
+        }
+
+        float wl = srcL;
         wl = hp1[0].process (wl);
         wl = hp2[0].process (wl);
         wl = lp1[0].process (wl);
         wl = lp2[0].process (wl);
-        wl = midBell[0].process (wl);
+        wl = bell1[0].process (wl);
+        wl = bell2[0].process (wl);
 
-        float wr = r;
+        float wr = srcR;
         wr = hp1[1].process (wr);
         wr = hp2[1].process (wr);
         wr = lp1[1].process (wr);
         wr = lp2[1].process (wr);
-        wr = midBell[1].process (wr);
+        wr = bell1[1].process (wr);
+        wr = bell2[1].process (wr);
 
         l = l + (wl - l) * engage;
         r = r + (wr - r) * engage;
     }
 
 private:
-    void updateCoefficients (float bandwidth01) noexcept
+    void updateCoefficients (float bandwidth01, DeviceModel model) noexcept
     {
         lastBandwidth = bandwidth01;
-        const auto c = computeCurve (bandwidth01);
+        lastModel = model;
+        const auto c = computeCurve (bandwidth01, model);
 
-        // 4th-order Linkwitz/Butterworth Q pairs (0.5412 & 1.3066) for steep, smooth slope
         constexpr float q1 = 0.5411961f;
         constexpr float q2 = 1.3065630f;
 
@@ -225,17 +310,19 @@ private:
             hp2[ch].setParams (sampleRate, c.hpfHz, q2, 0.0f, TptSvf::Mode::HighPass);
             lp1[ch].setParams (sampleRate, c.lpfHz, q1, 0.0f, TptSvf::Mode::LowPass);
             lp2[ch].setParams (sampleRate, c.lpfHz, q2, 0.0f, TptSvf::Mode::LowPass);
-            midBell[ch].setParams (sampleRate, c.midHz, c.midQ, c.midDb, TptSvf::Mode::Bell);
+            bell1[ch].setParams (sampleRate, c.peak1Hz, c.peak1Q, c.peak1Db, TptSvf::Mode::Bell);
+            bell2[ch].setParams (sampleRate, c.peak2Hz, c.peak2Q, c.peak2Db, TptSvf::Mode::Bell);
         }
     }
 
     double sampleRate = 48000.0;
     float lastBandwidth = -1.0f;
-    TptSvf hp1[2], hp2[2], lp1[2], lp2[2], midBell[2];
+    DeviceModel lastModel = static_cast<DeviceModel> (-1);
+    TptSvf hp1[2], hp2[2], lp1[2], lp2[2], bell1[2], bell2[2];
 };
 
 //==============================================================================
-// 2. Analog Saturation & Lo-Fi Grit (2x oversampled asymmetric waveshaper)
+// 2. Device-Voiced Analog Saturation & Lo-Fi Grit (2x oversampled)
 //==============================================================================
 class AnalogDriveShaper
 {
@@ -261,22 +348,20 @@ public:
         holdPhase = 0.0f;
     }
 
-    void processStereo (float& l, float& r, float drive01) noexcept
+    void processStereo (float& l, float& r, float drive01, DeviceModel model) noexcept
     {
         const float d = juce::jlimit (0.0f, 1.0f, drive01);
         if (d <= 0.001f)
             return;
 
-        // Pre-gain: 0 dB -> +17.5 dB
-        const float preGain = 1.0f + 6.5f * std::pow (d, 1.35f);
-        // Makeup compensation so loudness stays rock-steady
-        const float postGain = 1.0f / (1.0f + 1.85f * std::pow (d, 1.1f));
-        const float asymBias = 0.18f * d;
+        const auto profile = SpeakerBandwidthEQ::getDeviceProfile (model);
+        const float preGain  = 1.0f + (6.2f * profile.driveBias) * std::pow (d, 1.32f);
+        const float postGain = 1.0f / (1.0f + (1.75f * profile.driveBias) * std::pow (d, 1.08f));
+        const float asymBias = profile.asymFactor * d;
 
         auto shapeSample = [preGain, asymBias] (float x) noexcept -> float
         {
             const float g = x * preGain;
-            // Smooth asymmetric tube/tape transfer function
             const float biased = g + asymBias * (g * g) / (1.0f + std::abs (g));
             return std::tanh (biased);
         };
@@ -284,7 +369,6 @@ public:
         float out[2];
         const float in[2] = { l, r };
 
-        // 2x linear oversampling eliminates harsh upper-harmonic aliasing
         for (int ch = 0; ch < 2; ++ch)
         {
             const float mid = 0.5f * (prevIn[ch] + in[ch]);
@@ -294,17 +378,15 @@ public:
             const float s2 = shapeSample (in[ch]);
             const float sat = 0.5f * (s1 + s2) * postGain;
 
-            // Remove tiny DC offset introduced by asymmetric even harmonics
             const float dcFree = sat - dcPrevIn[ch] + dcCoeff * dcPrevOut[ch];
             dcPrevIn[ch] = sat;
             dcPrevOut[ch] = dcFree;
             out[ch] = dcFree;
         }
 
-        // Subtle vintage Lo-Fi bit/sample-rate grit in the upper 45% of DRIVE
         if (d > 0.52f)
         {
-            const float gritNorm = (d - 0.52f) / 0.48f; // 0..1
+            const float gritNorm = (d - 0.52f) / 0.48f;
             const float targetRate = juce::jmap (gritNorm, 22000.0f, 7500.0f);
             const float phaseInc = targetRate / static_cast<float> (sampleRate);
             const float quantSteps = juce::jmap (gritNorm, 128.0f, 22.0f);
@@ -351,7 +433,6 @@ public:
     void prepare (double sr)
     {
         sampleRate = juce::jmax (8000.0, sr);
-        // Pre-allocate power-of-two ring buffer >= 22 ms (comfortably holds max 15 ms modulation)
         const int needed = static_cast<int> (std::ceil (sampleRate * 0.025)) + 16;
         int cap = 64;
         while (cap < needed)
@@ -386,7 +467,6 @@ public:
 
         const float w = juce::jlimit (0.0f, 1.0f, wobble01);
 
-        // Advance organic multi-sine Wow & Flutter LFOs continuously
         const double invSr = 1.0 / sampleRate;
         const double twoPi = juce::MathConstants<double>::twoPi;
 
@@ -404,7 +484,6 @@ public:
             return;
         }
 
-        // Slightly stereo-offset tape transport drift (center 7.2 ms, max swing +-6.2 ms -> <= 13.4 ms)
         const auto computeModDelaySamples = [&] (double phaseOffset) noexcept -> double
         {
             const double wow     = 0.68 * std::sin (wowPhase1 + phaseOffset)
@@ -418,7 +497,6 @@ public:
         const float wetL = readCubic (chL, static_cast<double> (writePos) - computeModDelaySamples (0.0));
         const float wetR = readCubic (chR, static_cast<double> (writePos) - computeModDelaySamples (0.42));
 
-        // Smooth transparent engage over the first 10% of the knob
         const float engage = juce::jmin (1.0f, w * 10.0f);
         l = l + (wetL - l) * engage;
         r = r + (wetR - r) * engage;
@@ -457,7 +535,7 @@ private:
 };
 
 //==============================================================================
-// 4. Procedural Real-Time Texture & Noise Generator (Vinyl / Tape / Static / Room)
+// 4. Procedural Real-Time Texture & Noise Generator (Duck-Aware)
 //==============================================================================
 class ProceduralTextureGenerator
 {
@@ -466,15 +544,9 @@ public:
     {
         sampleRate = juce::jmax (8000.0, sr);
 
-        // Vocal envelope follower (~12 ms attack, ~220 ms release)
-        envAttack  = 1.0f - std::exp (-1.0f / static_cast<float> (0.012 * sampleRate));
-        envRelease = 1.0f - std::exp (-1.0f / static_cast<float> (0.220 * sampleRate));
-
-        // Vinyl crackle decay (~0.75 ms) and dust pop decay (~2.8 ms)
         crackleDecay = std::exp (-1.0f / static_cast<float> (0.00075 * sampleRate));
         popDecay     = std::exp (-1.0f / static_cast<float> (0.00280 * sampleRate));
 
-        // Configure dedicated spectral shapers for each texture type
         for (int ch = 0; ch < 2; ++ch)
         {
             vinylHp[ch].setParams (sampleRate, 140.0f, 0.707f, 0.0f, TptSvf::Mode::HighPass);
@@ -494,7 +566,6 @@ public:
 
     void reset() noexcept
     {
-        vocalEnv = 0.0f;
         modPhase1 = 0.0;
         modPhase2 = 0.7;
         for (int ch = 0; ch < 2; ++ch)
@@ -513,21 +584,16 @@ public:
     }
 
     /**
-     * Generates stereo procedural texture modulated by the live vocal envelope
-     * and mixes it directly into (l, r). Returns instantaneous texture magnitude for UI meter.
+     * Generates stereo procedural texture scaled by duckGain [0.12..1.0]
+     * and adds it to (l, r). Returns instantaneous texture meter [0..1].
      */
-    float processAndAdd (float& l, float& r, float vocalRefL, float vocalRefR,
-                         float amount01, TextureType type) noexcept
+    float processAndAdd (float& l, float& r, float amount01,
+                         TextureType type, float duckGain) noexcept
     {
-        const float vocalMag = juce::jmax (std::abs (vocalRefL), std::abs (vocalRefR));
-        const float envCoeff = (vocalMag > vocalEnv) ? envAttack : envRelease;
-        vocalEnv += envCoeff * (vocalMag - vocalEnv);
-
         const float amt = juce::jlimit (0.0f, 1.0f, amount01);
         if (amt <= 0.001f)
             return 0.0f;
 
-        // Slow organic modulation oscillators for realistic atmosphere movement
         const double twoPi = juce::MathConstants<double>::twoPi;
         modPhase1 += twoPi * 0.73 / sampleRate;
         modPhase2 += twoPi * 1.91 / sampleRate;
@@ -549,7 +615,6 @@ public:
                     const float w = nextWhite (ch);
                     const float p = nextPink (ch, w);
 
-                    // Sparse natural dust micro-crackles & warm vinyl pops
                     const float u = nextUniform (ch);
                     if (u < crackleProb)
                         crackleState[ch] += (nextUniform (ch) * 2.0f - 1.0f) * 1.35f;
@@ -582,7 +647,6 @@ public:
 
             case TextureType::Static:
             {
-                // AM radio interference: fluttering carrier band + atmospheric sputter
                 const float amFade = 0.65f + 0.35f * static_cast<float> (
                     0.6 * std::sin (modPhase1 * 1.8) + 0.4 * std::sin (modPhase2 * 2.3));
                 const float sputterProb = static_cast<float> (24.0 / sampleRate);
@@ -603,7 +667,6 @@ public:
 
             case TextureType::Room:
             {
-                // Soft stereo-decorrelated Rain / Warm Studio Room tone
                 const float swellL = 0.86f + 0.14f * static_cast<float> (std::sin (modPhase1 * 0.45));
                 const float swellR = 0.86f + 0.14f * static_cast<float> (std::sin (modPhase1 * 0.45 + 1.2));
                 const float dropProb = static_cast<float> (14.0 / sampleRate);
@@ -625,13 +688,7 @@ public:
             }
         }
 
-        // Gentle vocal-reactive breathing/ducking: stays atmospheric in silence,
-        // tucks softly (~ -3.5 dB) under loud speech so vocals stay crisp and clear.
-        const float voicePresence = juce::jlimit (0.0f, 1.0f, vocalEnv * 4.5f);
-        const float dynamicScale  = 1.0f - 0.34f * voicePresence;
-
-        // Smooth musical taper (~ -19 dBFS at 100%)
-        const float gain = 0.24f * std::pow (amt, 1.35f) * dynamicScale;
+        const float gain = 0.24f * std::pow (amt, 1.35f) * duckGain;
         texL *= gain;
         texR *= gain;
 
@@ -652,12 +709,8 @@ private:
         return static_cast<float> (x & 0x00FFFFFFu) / static_cast<float> (0x01000000u);
     }
 
-    float nextWhite (int ch) noexcept
-    {
-        return nextUniform (ch) * 2.0f - 1.0f;
-    }
+    float nextWhite (int ch) noexcept { return nextUniform (ch) * 2.0f - 1.0f; }
 
-    // Paul Kellet accurate stereo pink noise filter
     float nextPink (int ch, float white) noexcept
     {
         auto& b = pink[ch];
@@ -673,10 +726,6 @@ private:
     }
 
     double sampleRate = 48000.0;
-    float envAttack = 0.002f;
-    float envRelease = 0.0001f;
-    float vocalEnv = 0.0f;
-
     float crackleDecay = 0.95f;
     float popDecay = 0.99f;
     float crackleState[2] = { 0.0f, 0.0f };
@@ -695,7 +744,7 @@ private:
 };
 
 //==============================================================================
-// 5. Compact Space / Early Reflections + 4-Channel Hadamard FDN Chamber
+// 5. Compact Space / Early Reflections + 4-Channel Hadamard FDN (Duck-Aware)
 //==============================================================================
 class CompactSpaceReverb
 {
@@ -704,14 +753,12 @@ public:
     {
         sampleRate = juce::jmax (8000.0, sr);
 
-        // Pre-allocate Early Reflection buffer (40 ms)
         erCapacity = juce::jmax (256, static_cast<int> (std::ceil (sampleRate * 0.045)) + 16);
         erBuffer.setSize (2, erCapacity, false, true, false);
         erBuffer.clear();
         erL = erBuffer.getWritePointer (0);
         erR = erBuffer.getWritePointer (1);
 
-        // Early reflection tap times (ms) for Booth / Car / Studio Room density
         constexpr std::array<float, kNumErTaps> kErMsL { 3.7f, 6.9f, 11.3f, 15.8f, 21.4f, 27.9f };
         constexpr std::array<float, kNumErTaps> kErMsR { 4.3f, 7.6f, 12.1f, 16.9f, 22.8f, 29.5f };
 
@@ -721,7 +768,6 @@ public:
             erTapsR[i] = juce::jlimit (1, erCapacity - 2, static_cast<int> (std::round (kErMsR[i] * 0.001 * sampleRate)));
         }
 
-        // Pre-allocate 4 prime-ratio FDN delay lines (17.3, 23.9, 31.7, 41.9 ms)
         constexpr std::array<float, 4> kFdnMs { 17.3f, 23.9f, 31.7f, 41.9f };
         int maxFdnLen = 0;
         for (size_t i = 0; i < 4; ++i)
@@ -735,7 +781,6 @@ public:
         for (int i = 0; i < 4; ++i)
             fdnPtrs[i] = fdnBuffer.getWritePointer (i);
 
-        // Pre-allocate 2 stereo input diffusers (Schroeder allpasses ~4.8 ms & 7.1 ms)
         constexpr std::array<float, 2> kApMs { 4.8f, 7.1f };
         int maxApLen = 0;
         for (size_t i = 0; i < 2; ++i)
@@ -748,7 +793,6 @@ public:
         apPtrs[0] = apBuffer.getWritePointer (0);
         apPtrs[1] = apBuffer.getWritePointer (1);
 
-        // Clean vocal chamber conditioning (190 Hz HPF, 5.2 kHz LPF, 3.8 kHz FDN damping)
         inHp.setParams (sampleRate, 190.0f, 0.707f, 0.0f, TptSvf::Mode::HighPass);
         inLp.setParams (sampleRate, 5200.0f, 0.707f, 0.0f, TptSvf::Mode::LowPass);
         dampCoeff = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * 3800.0f / static_cast<float> (sampleRate));
@@ -769,13 +813,16 @@ public:
         inLp.reset();
     }
 
-    void processStereo (float& l, float& r, float space01) noexcept
+    /**
+     * Processes compact room reflections & FDN tail, dynamically ducked by duckGain
+     * so reverb stays crystal clear during speech and blooms in pauses.
+     */
+    void processStereo (float& l, float& r, float space01, float duckGain) noexcept
     {
         const float sp = juce::jlimit (0.0f, 1.0f, space01);
         if (sp <= 0.001f || erCapacity <= 0)
             return;
 
-        // 1. Conditioned mono-summed send with light input diffusion
         float monoSend = inLp.process (inHp.process (0.5f * (l + r)));
 
         for (int a = 0; a < 2; ++a)
@@ -790,7 +837,6 @@ public:
             if (++pos >= len) pos = 0;
         }
 
-        // 2. Write into Early Reflection stereo buffer
         erL[erWritePos] = monoSend;
         erR[erWritePos] = monoSend;
 
@@ -812,7 +858,6 @@ public:
         if (++erWritePos >= erCapacity)
             erWritePos = 0;
 
-        // 3. 4-Channel Hadamard FDN tail (scales smoothly from tight Booth -> Dreamy Hallway)
         const float feedback = juce::jmap (std::pow (sp, 0.85f), 0.18f, 0.79f);
 
         std::array<float, 4> d {};
@@ -823,7 +868,6 @@ public:
             d[i] = fdnDampState[i];
         }
 
-        // Orthogonal 4x4 Hadamard feedback mixing matrix (normalized by 0.5)
         const float h0 = 0.5f * ( d[0] + d[1] + d[2] + d[3]);
         const float h1 = 0.5f * ( d[0] - d[1] + d[2] - d[3]);
         const float h2 = 0.5f * ( d[0] + d[1] - d[2] - d[3]);
@@ -846,9 +890,8 @@ public:
         const float tailL = 0.5f * (d[0] + d[2]);
         const float tailR = 0.5f * (d[1] + d[3]);
 
-        // Blend early reflections (present immediately) + late tail (grows with SPACE)
-        const float earlyAmt = 0.36f * std::pow (sp, 0.85f);
-        const float tailAmt  = 0.58f * std::pow (sp, 1.35f);
+        const float earlyAmt = 0.36f * std::pow (sp, 0.85f) * duckGain;
+        const float tailAmt  = 0.58f * std::pow (sp, 1.35f) * duckGain;
 
         l += earlyL * earlyAmt + tailL * tailAmt;
         r += earlyR * earlyAmt + tailR * tailAmt;
@@ -882,22 +925,35 @@ private:
 };
 
 //==============================================================================
-// Master VocalMood Engine (Chains all 6 modules + Auto-Gain + Equal-Power Mix)
+// Master VocalMood v1.1 Engine (Device Profiles + Auto Vocal Ducking + Mix)
 //==============================================================================
 class VocalMoodEngine
 {
 public:
+    struct SampleTelemetry
+    {
+        float textureLevel = 0.0f;
+        float duckReduction = 0.0f; // 0 = no ducking, 1 = max ducking
+    };
+
     void prepare (double sr)
     {
-        bandwidthEq.prepare (sr);
-        driveShaper.prepare (sr);
-        wobbleMod.prepare (sr);
-        textureGen.prepare (sr);
-        spaceReverb.prepare (sr);
+        sampleRate = juce::jmax (8000.0, sr);
+        // Fast attack (~8 ms) catches vocal syllables immediately; smooth ~240 ms release blooms space/noise in pauses
+        duckAttackCoeff  = 1.0f - std::exp (-1.0f / static_cast<float> (0.008 * sampleRate));
+        duckReleaseCoeff = 1.0f - std::exp (-1.0f / static_cast<float> (0.240 * sampleRate));
+        vocalEnv = 0.0f;
+
+        bandwidthEq.prepare (sampleRate);
+        driveShaper.prepare (sampleRate);
+        wobbleMod.prepare (sampleRate);
+        textureGen.prepare (sampleRate);
+        spaceReverb.prepare (sampleRate);
     }
 
     void reset() noexcept
     {
+        vocalEnv = 0.0f;
         bandwidthEq.reset();
         driveShaper.reset();
         wobbleMod.reset();
@@ -905,36 +961,42 @@ public:
         spaceReverb.reset();
     }
 
-    /**
-     * Processes one stereo sample pair.
-     * Returns instantaneous procedural texture activity level [0..1] for visualizer telemetry.
-     */
-    float processSample (float inL, float inR, const MoodParams& p,
-                         float bypassBlend, float& outL, float& outR) noexcept
+    SampleTelemetry processSample (float inL, float inR, const MoodParams& p,
+                                   float bypassBlend, float& outL, float& outR) noexcept
     {
+        // Sidechain envelope follower on the dry voice for automatic SPACE + TEXTURE ducking
+        const float dryMag = juce::jmax (std::abs (inL), std::abs (inR));
+        const float envCoeff = (dryMag > vocalEnv) ? duckAttackCoeff : duckReleaseCoeff;
+        vocalEnv += envCoeff * (dryMag - vocalEnv);
+
+        // Compute vocal ducking gain reduction (up to ~ -18 dB at DUCK = 100%)
+        const float voicePresence = juce::jlimit (0.0f, 1.0f, (vocalEnv - 0.012f) * 6.5f);
+        const float duckDepth = juce::jlimit (0.0f, 1.0f, p.duck);
+        const float duckReduction = voicePresence * duckDepth;
+        const float duckGain = 1.0f - 0.88f * duckReduction; // 1.0 -> 0.12 (-18.4 dB)
+
         float wl = inL;
         float wr = inR;
 
-        // 1. Bandpass & Speaker EQ
-        bandwidthEq.processStereo (wl, wr, p.bandwidth);
+        // 1. Modeled Speaker / Device EQ + Authentic Mono Collapse
+        bandwidthEq.processStereo (wl, wr, p.bandwidth, p.device);
 
-        // 2. Analog Saturation & Lo-Fi Grit
-        driveShaper.processStereo (wl, wr, p.drive);
+        // 2. Device-Voiced 2x Oversampled Analog Saturation & Grit
+        driveShaper.processStereo (wl, wr, p.drive, p.device);
 
         // 3. Tape Wow & Flutter Pitch Drift
         wobbleMod.processStereo (wl, wr, p.wobble);
 
-        // 4. Procedural Texture & Noise Generator (envelope-following the dry voice)
-        const float texMeter = textureGen.processAndAdd (wl, wr, inL, inR, p.texture, p.textureType);
+        // 4. Compact Space / Early Reflections & FDN (dynamically ducked under voice!)
+        spaceReverb.processStereo (wl, wr, p.space, duckGain);
 
-        // 5. Compact Space / Early Reflections & FDN
-        spaceReverb.processStereo (wl, wr, p.space);
+        // 5. Procedural Texture & Noise Generator (dynamically ducked under voice!)
+        const float texMeter = textureGen.processAndAdd (wl, wr, p.texture, p.textureType, duckGain);
 
         // 6. Auto-Gain Compensation + Equal-Power Dry/Wet + Soft Master Safety Ceiling
-        // Offsets mid-narrowing & space density so preset switching stays consistent in loudness
         const float autoGainDb = -1.6f * p.bandwidth * p.bandwidth
-                                 + 1.8f * p.bandwidth
-                                 - 1.4f * p.space
+                                 + 1.7f * p.bandwidth
+                                 - 1.3f * p.space
                                  - 0.8f * p.drive;
         const float autoGainLin = std::pow (10.0f, autoGainDb / 20.0f);
         wl *= autoGainLin;
@@ -945,20 +1007,18 @@ public:
         const float dryGain = std::cos (angle);
         const float wetGain = std::sin (angle);
 
-        float mixedL = softCeiling (inL * dryGain + wl * wetGain);
-        float mixedR = softCeiling (inR * dryGain + wr * wetGain);
+        const float mixedL = softCeiling (inL * dryGain + wl * wetGain);
+        const float mixedR = softCeiling (inR * dryGain + wr * wetGain);
 
-        // Smooth click-free bypass crossfade (0 = active, 1 = bypassed)
         outL = mixedL + (inL - mixedL) * bypassBlend;
         outR = mixedR + (inR - mixedR) * bypassBlend;
 
-        return texMeter * (1.0f - bypassBlend);
+        return { texMeter * (1.0f - bypassBlend), duckReduction * (1.0f - bypassBlend) };
     }
 
 private:
     static float softCeiling (float x) noexcept
     {
-        // Transparent up to +-0.85, gentle analog soft-clip toward +-0.98
         const float ax = std::abs (x);
         if (ax <= 0.85f)
             return x;
@@ -967,6 +1027,11 @@ private:
         const float limited = 0.85f + 0.13f * std::tanh (excess);
         return (x >= 0.0f) ? limited : -limited;
     }
+
+    double sampleRate = 48000.0;
+    float duckAttackCoeff = 0.002f;
+    float duckReleaseCoeff = 0.0001f;
+    float vocalEnv = 0.0f;
 
     SpeakerBandwidthEQ bandwidthEq;
     AnalogDriveShaper driveShaper;

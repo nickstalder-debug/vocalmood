@@ -47,21 +47,24 @@ public:
     vm::PresetManager& getPresetManager() noexcept { return presetManager; }
 
     // Lock-free atomic metering for MoodVisualizer
-    [[nodiscard]] float getInputLevel() const noexcept   { return inputLevelMeter.load (std::memory_order_relaxed); }
-    [[nodiscard]] float getOutputLevel() const noexcept  { return outputLevelMeter.load (std::memory_order_relaxed); }
-    [[nodiscard]] float getTextureLevel() const noexcept { return textureLevelMeter.load (std::memory_order_relaxed); }
+    [[nodiscard]] float getInputLevel() const noexcept     { return inputLevelMeter.load (std::memory_order_relaxed); }
+    [[nodiscard]] float getOutputLevel() const noexcept    { return outputLevelMeter.load (std::memory_order_relaxed); }
+    [[nodiscard]] float getTextureLevel() const noexcept   { return textureLevelMeter.load (std::memory_order_relaxed); }
+    [[nodiscard]] float getDuckReduction() const noexcept  { return duckReductionMeter.load (std::memory_order_relaxed); }
 
 private:
     juce::AudioProcessorValueTreeState apvts;
     vm::PresetManager presetManager;
 
     // Cached atomic parameter pointers (lock-free audio-thread reads)
+    std::atomic<float>* deviceParam      = nullptr;
     std::atomic<float>* bandwidthParam   = nullptr;
     std::atomic<float>* driveParam       = nullptr;
     std::atomic<float>* wobbleParam      = nullptr;
     std::atomic<float>* textureParam     = nullptr;
     std::atomic<float>* textureTypeParam = nullptr;
     std::atomic<float>* spaceParam       = nullptr;
+    std::atomic<float>* duckParam        = nullptr;
     std::atomic<float>* mixParam         = nullptr;
     std::atomic<float>* bypassParam      = nullptr;
 
@@ -71,6 +74,7 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> wobbleSmooth;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> textureSmooth;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> spaceSmooth;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> duckSmooth;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> mixSmooth;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> bypassSmooth;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> textureGateSmooth;
@@ -84,6 +88,7 @@ private:
     std::atomic<float> inputLevelMeter { 0.0f };
     std::atomic<float> outputLevelMeter { 0.0f };
     std::atomic<float> textureLevelMeter { 0.0f };
+    std::atomic<float> duckReductionMeter { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalMoodAudioProcessor)
 };

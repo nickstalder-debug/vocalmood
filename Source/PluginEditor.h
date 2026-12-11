@@ -45,31 +45,66 @@ private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HardwareKnob)
     };
 
-    void timerCallback() override;
-    void syncPresetComboBox();
+    class DeviceSelectorBar final : public juce::Component
+    {
+    public:
+        explicit DeviceSelectorBar (juce::RangedAudioParameter& deviceParam);
 
-    static constexpr int kEditorWidth  = 780;
-    static constexpr int kEditorHeight = 440;
+        void paint (juce::Graphics& g) override;
+        void mouseMove (const juce::MouseEvent& e) override;
+        void mouseExit (const juce::MouseEvent&) override;
+        void mouseDown (const juce::MouseEvent& e) override;
+
+        [[nodiscard]] vm::dsp::DeviceModel getSelectedDevice() const noexcept
+        {
+            return static_cast<vm::dsp::DeviceModel> (selectedIndex);
+        }
+
+    private:
+        static constexpr std::array<const char*, 6> kDeviceLabels {
+            "TELEPHONE", "AM RADIO", "MEGAPHONE", "DICTAPHONE", "VINYL", "CASSETTE"
+        };
+
+        int indexAtX (float x) const noexcept;
+
+        juce::ParameterAttachment attachment;
+        int selectedIndex = 1;
+        int hoveredIndex = -1;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeviceSelectorBar)
+    };
+
+    void timerCallback() override;
+    void rebuildPresetComboBox();
+    void promptSaveUserPreset();
+
+    static constexpr int kEditorWidth  = 820;
+    static constexpr int kEditorHeight = 480;
 
     VocalMoodAudioProcessor& audioProcessor;
     vm::ui::CustomLookAndFeel customLookAndFeel;
 
-    // Header: Preset Browser (< [Dropdown] >) + BYPASS button
+    // Header: Preset Browser (< [Dropdown] > + SAVE) + BYPASS button
     juce::TextButton prevPresetButton { "<" };
     juce::TextButton nextPresetButton { ">" };
+    juce::TextButton savePresetButton { "SAVE" };
     juce::ComboBox presetComboBox;
     juce::TextButton bypassButton { "BYPASS" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
 
-    // Middle: Central Frequency & Texture Visualizer + Texture Type Selector
+    // 6-Way Modeled Device Selector Strip
+    std::unique_ptr<DeviceSelectorBar> deviceSelector;
+
+    // Central Frequency, Ducking & Texture Visualizer
     std::unique_ptr<vm::ui::MoodVisualizer> visualizer;
 
-    // Bottom Control Deck: 6 custom flat vector rotary controls
+    // Bottom Control Deck: 7 Custom Flat Vector Rotary Controls
     std::unique_ptr<HardwareKnob> bandwidthKnob;
     std::unique_ptr<HardwareKnob> driveKnob;
     std::unique_ptr<HardwareKnob> wobbleKnob;
     std::unique_ptr<HardwareKnob> textureKnob;
     std::unique_ptr<HardwareKnob> spaceKnob;
+    std::unique_ptr<HardwareKnob> duckKnob;
     std::unique_ptr<HardwareKnob> mixKnob;
 
     juce::Rectangle<int> headerBounds;

@@ -12,10 +12,7 @@ namespace vm::ui
 {
 
 /**
- * Central Technical Frequency-Response & Texture Visualizer Display for VocalMood (VM-01).
- * - Renders the live Bandpass & Speaker-EQ curve (20 Hz - 20 kHz) in studio amber (#E07A3F).
- * - Displays live vocal signal & modulated procedural texture/noise activity on a fine grid.
- * - Integrates a tactile 4-way hardware Texture Type selector (VINYL / TAPE / STATIC / ROOM).
+ * Central Technical Frequency-Response, Ducking & Texture Visualizer for VocalMood v1.1.
  */
 class MoodVisualizer final : public juce::Component
 {
@@ -34,23 +31,20 @@ public:
         setRepaintsOnMouseActivity (true);
     }
 
-    void updateTelemetry (float bandwidth01, float drive01, float wobble01,
-                          float texture01, float space01, bool bypassed,
-                          float inLevel, float outLevel, float texLevel)
+    void updateTelemetry (vm::dsp::DeviceModel deviceModel, float bandwidth01,
+                          float texture01, float duck01, bool bypassed,
+                          float outLevel, float texLevel, float duckReduction)
     {
-        bandwidth = juce::jlimit (0.0f, 1.0f, bandwidth01);
-        drive     = juce::jlimit (0.0f, 1.0f, drive01);
-        wobble    = juce::jlimit (0.0f, 1.0f, wobble01);
-        texture   = juce::jlimit (0.0f, 1.0f, texture01);
-        space     = juce::jlimit (0.0f, 1.0f, space01);
-        isBypassed = bypassed;
+        activeDevice = deviceModel;
+        bandwidth    = juce::jlimit (0.0f, 1.0f, bandwidth01);
+        texture      = juce::jlimit (0.0f, 1.0f, texture01);
+        duckAmount   = juce::jlimit (0.0f, 1.0f, duck01);
+        isBypassed   = bypassed;
 
-        // Smooth meter ballistics (instant attack, ~150 ms release at 30 Hz)
-        smoothIn  = (inLevel  > smoothIn)  ? inLevel  : smoothIn  * 0.84f;
-        smoothOut = (outLevel > smoothOut) ? outLevel : smoothOut * 0.84f;
-        smoothTex = (texLevel > smoothTex) ? texLevel : smoothTex * 0.82f;
+        smoothOut  = (outLevel      > smoothOut)  ? outLevel      : smoothOut  * 0.84f;
+        smoothTex  = (texLevel      > smoothTex)  ? texLevel      : smoothTex  * 0.82f;
+        smoothDuck = (duckReduction > smoothDuck) ? duckReduction : smoothDuck * 0.85f;
 
-        // Advance scrolling signal / texture history strip
         historySig[historyHead] = juce::jlimit (0.0f, 1.0f, std::pow (smoothOut, 0.65f));
         historyTex[historyHead] = juce::jlimit (0.0f, 1.0f, std::pow (smoothTex, 0.72f));
         historyHead = (historyHead + 1u) % kHistoryLen;
@@ -63,19 +57,16 @@ public:
         const auto bounds = getLocalBounds().toFloat();
         g.fillAll (Colours::kPanelRecessed);
 
-        // Layout: Left main frequency plot, Right live meter + 4-way Texture Type stack
-        const float rightPanelW = 164.0f;
+        const float rightPanelW = 166.0f;
         const auto rightPanel = bounds.withLeft (bounds.getRight() - rightPanelW);
         const auto plotOuter  = bounds.withRight (rightPanel.getX());
 
-        // Vertical hairline separating EQ/Scope display and Texture Selector column
         g.setColour (Colours::kHairline);
         g.drawVerticalLine (static_cast<int> (rightPanel.getX()), bounds.getY(), bounds.getBottom());
 
         drawFrequencyAndTexturePlot (g, plotOuter);
         drawRightControlColumn (g, rightPanel);
 
-        // Bottom 1px hairline
         g.setColour (Colours::kHairline);
         g.drawHorizontalLine (getHeight() - 1, 0.0f, static_cast<float> (getWidth()));
     }
@@ -113,7 +104,7 @@ private:
     juce::Rectangle<float> getTextureStackBounds() const noexcept
     {
         const auto bounds = getLocalBounds().toFloat();
-        const auto rightPanel = bounds.withLeft (bounds.getRight() - 164.0f);
+        const auto rightPanel = bounds.withLeft (bounds.getRight() - 166.0f);
         return rightPanel.reduced (14.0f, 12.0f).withTrimmedTop (20.0f);
     }
 
@@ -149,7 +140,6 @@ private:
             return plot.getBottom() - norm * plot.getHeight();
         };
 
-        // 1. Fine technical frequency grid (50, 100, 250, 500, 1k, 2k, 5k, 10k Hz)
         constexpr std::array<float, 8> kGridFreqs { 50.0f, 100.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f };
         constexpr std::array<const char*, 8> kGridLabels { "50", "100", "250", "500", "1k", "2k", "5k", "10k" };
 
@@ -160,13 +150,12 @@ private:
             g.setColour (Colours::kGridSubtle);
             g.drawVerticalLine (static_cast<int> (std::round (gx)), plot.getY(), plot.getBottom());
 
-            g.setColour (Colours::kTextMuted.withAlpha (0.65f));
+            g.setColour (Colours::kTextMuted.withAlpha (0.68f));
             g.drawText (kGridLabels[i],
                         juce::Rectangle<float> (gx - 18.0f, plot.getBottom() + 3.0f, 36.0f, 13.0f),
                         juce::Justification::centred, false);
         }
 
-        // Horizontal dB grid (+6, 0, -6, -12, -18 dB)
         constexpr std::array<float, 5> kGridDbs { 6.0f, 0.0f, -6.0f, -12.0f, -18.0f };
         for (float db : kGridDbs)
         {
@@ -175,7 +164,7 @@ private:
             g.drawHorizontalLine (static_cast<int> (std::round (gy)), plot.getX(), plot.getRight());
         }
 
-        // 2. Subtle live scrolling signal & texture-activity floor bars along bottom of scope
+        // Live scrolling signal & texture activity bars
         const float colW = plot.getWidth() / static_cast<float> (kHistoryLen);
         const float meterMaxH = plot.getHeight() * 0.42f;
         for (size_t i = 0; i < kHistoryLen; ++i)
@@ -198,17 +187,16 @@ private:
             }
         }
 
-        // 3. Exact Bandpass + Speaker-EQ magnitude response curve
+        // Exact Device-Modeled EQ magnitude curve
         constexpr int kSteps = 160;
         juce::Path curvePath;
         juce::Path fillPath;
-        const float zeroY = dbToY (0.0f);
 
         for (int i = 0; i <= kSteps; ++i)
         {
             const float t = static_cast<float> (i) / static_cast<float> (kSteps);
             const float freq = minFreq * std::pow (maxFreq / minFreq, t);
-            const float magDb = isBypassed ? 0.0f : vm::dsp::SpeakerBandwidthEQ::getMagnitudeDb (freq, bandwidth);
+            const float magDb = isBypassed ? 0.0f : vm::dsp::SpeakerBandwidthEQ::getMagnitudeDb (freq, bandwidth, activeDevice);
             const float px = plot.getX() + t * plot.getWidth();
             const float py = dbToY (magDb);
 
@@ -234,12 +222,11 @@ private:
         g.setColour (curveColour);
         g.strokePath (curvePath, juce::PathStrokeType (1.9f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // Subtle resonant speaker-peak marker dot
+        const auto c = vm::dsp::SpeakerBandwidthEQ::computeCurve (bandwidth, activeDevice);
         if (! isBypassed && bandwidth > 0.04f)
         {
-            const auto c = vm::dsp::SpeakerBandwidthEQ::computeCurve (bandwidth);
-            const float mx = freqToX (c.midHz);
-            const float my = dbToY (vm::dsp::SpeakerBandwidthEQ::getMagnitudeDb (c.midHz, bandwidth));
+            const float mx = freqToX (c.peak1Hz);
+            const float my = dbToY (vm::dsp::SpeakerBandwidthEQ::getMagnitudeDb (c.peak1Hz, bandwidth, activeDevice));
 
             g.setColour (Colours::kPanelRecessed);
             g.fillEllipse (mx - 4.0f, my - 4.0f, 8.0f, 8.0f);
@@ -247,8 +234,7 @@ private:
             g.drawEllipse (mx - 3.5f, my - 3.5f, 7.0f, 7.0f, 1.4f);
         }
 
-        // 4. Clean header telemetry bar inside visualizer
-        const auto c = vm::dsp::SpeakerBandwidthEQ::computeCurve (bandwidth);
+        // Top telemetry header inside visualizer
         const juce::String hpStr = (c.hpfHz >= 1000.0f)
                                        ? juce::String (c.hpfHz * 0.001f, 1) + "k"
                                        : juce::String (juce::roundToInt (c.hpfHz)) + "Hz";
@@ -258,42 +244,44 @@ private:
 
         g.setFont (CustomLookAndFeel::makeMonoFont (9.5f, false));
         g.setColour (Colours::kTextMuted);
-        g.drawText ("BANDPASS // " + hpStr + " - " + lpStr,
+        g.drawText ((c.mono ? "MONO // " : "STEREO // ") + hpStr + " - " + lpStr,
                     area.reduced (16.0f, 5.0f).removeFromTop (15.0f),
                     juce::Justification::centredLeft, false);
 
+        // Live Vocal-Ducking gain reduction readout + Noise info
+        const float duckDb = -18.0f * smoothDuck;
+        const juce::String duckStr = (duckAmount > 0.02f && ! isBypassed)
+                                         ? ("DUCK " + juce::String (duckDb, 1) + " dB   //   ")
+                                         : "";
+
         const juce::String rightMeta = isBypassed
                                            ? "BYPASSED"
-                                           : ("NOISE " + juce::String (kTextureNames[static_cast<size_t> (activeTextureIdx)])
+                                           : (duckStr + "NOISE " + juce::String (kTextureNames[static_cast<size_t> (activeTextureIdx)])
                                               + " " + juce::String (juce::roundToInt (texture * 100.0f)) + "%");
+
         g.setColour (isBypassed ? Colours::kTextMuted : Colours::kAccentAmber.withAlpha (0.90f));
         g.drawText (rightMeta,
                     area.reduced (16.0f, 5.0f).removeFromTop (15.0f),
                     juce::Justification::centredRight, false);
 
-        // Plot hairline border
         g.setColour (Colours::kHairline);
         g.drawRect (plot, 1.0f);
-        juce::ignoreUnused (zeroY);
     }
 
     void drawRightControlColumn (juce::Graphics& g, juce::Rectangle<float> panel) const
     {
         const auto inner = panel.reduced (14.0f, 12.0f);
 
-        // Section label
         g.setFont (CustomLookAndFeel::makeMonoFont (9.5f, true));
         g.setColour (Colours::kTextMuted);
         g.drawText ("TEXTURE SOURCE", inner.withHeight (14.0f), juce::Justification::centredLeft, false);
 
-        // Live Texture LED meter dot next to header
         const float dotX = inner.getRight() - 6.0f;
         const float dotY = inner.getY() + 4.0f;
         const float activePulse = isBypassed ? 0.0f : juce::jlimit (0.0f, 1.0f, smoothTex * 1.6f);
         g.setColour (Colours::kControlSurface.interpolatedWith (Colours::kAccentAmber, activePulse));
         g.fillEllipse (dotX, dotY, 6.0f, 6.0f);
 
-        // 4-way tactile hardware Texture Selector stack
         const auto stack = inner.withTrimmedTop (20.0f);
         const float cellH = stack.getHeight() / 4.0f;
 
@@ -313,7 +301,6 @@ private:
                                   : (hovered ? Colours::kControlHover : Colours::kControlSurface));
             g.fillRoundedRectangle (cell, 2.0f);
 
-            // Precision amber left bar on selected texture
             if (selected)
             {
                 g.setColour (isBypassed ? Colours::kTextMuted : Colours::kAccentAmber);
@@ -328,7 +315,6 @@ private:
                         cell.reduced (12.0f, 0.0f),
                         juce::Justification::centredLeft, false);
 
-            // Subtle numeric slot index on right ("01" .. "04")
             g.setFont (CustomLookAndFeel::makeMonoFont (9.0f, false));
             g.setColour (selected ? Colours::kAccentAmber : Colours::kTextMuted.withAlpha (0.5f));
             g.drawText ("0" + juce::String (i + 1),
@@ -342,16 +328,15 @@ private:
     int activeTextureIdx = 2;
     int hoveredTextureIdx = -1;
 
-    float bandwidth = 0.82f;
-    float drive     = 0.48f;
-    float wobble    = 0.18f;
-    float texture   = 0.42f;
-    float space     = 0.18f;
-    bool isBypassed = false;
+    vm::dsp::DeviceModel activeDevice = vm::dsp::DeviceModel::AmRadio;
+    float bandwidth  = 0.88f;
+    float texture    = 0.42f;
+    float duckAmount = 0.38f;
+    bool isBypassed  = false;
 
-    float smoothIn  = 0.0f;
-    float smoothOut = 0.0f;
-    float smoothTex = 0.0f;
+    float smoothOut  = 0.0f;
+    float smoothTex  = 0.0f;
+    float smoothDuck = 0.0f;
 
     std::array<float, kHistoryLen> historySig {};
     std::array<float, kHistoryLen> historyTex {};

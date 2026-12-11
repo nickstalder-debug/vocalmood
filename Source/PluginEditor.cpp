@@ -34,20 +34,16 @@ VocalMoodAudioProcessorEditor::HardwareKnob::HardwareKnob (
 void VocalMoodAudioProcessorEditor::HardwareKnob::paint (juce::Graphics& g)
 {
     using namespace vm::ui;
-
     const auto bounds = getLocalBounds().toFloat();
 
-    // Top uppercase technical parameter title
     g.setFont (CustomLookAndFeel::makeSansFont (10.5f, true));
     g.setColour (Colours::kTextPrimary.withAlpha (0.92f));
     g.drawText (title, bounds.withHeight (16.0f), juce::Justification::centred, false);
 
-    // Subtle micro-descriptor
     g.setFont (CustomLookAndFeel::makeMonoFont (8.5f, false));
     g.setColour (Colours::kTextMuted.withAlpha (0.78f));
     g.drawText (subtitle, bounds.withTrimmedTop (15.0f).withHeight (12.0f), juce::Justification::centred, false);
 
-    // Bottom crisp monospace numeric readout
     const auto valStr = slider.getTextFromValue (slider.getValue());
     g.setFont (CustomLookAndFeel::makeMonoFont (11.5f, false));
     g.setColour (slider.isMouseButtonDown() ? Colours::kAccentAmber : Colours::kTextPrimary);
@@ -56,9 +52,100 @@ void VocalMoodAudioProcessorEditor::HardwareKnob::paint (juce::Graphics& g)
 
 void VocalMoodAudioProcessorEditor::HardwareKnob::resized()
 {
-    auto area = getLocalBounds().withTrimmedTop (28).withTrimmedBottom (22).reduced (4);
+    auto area = getLocalBounds().withTrimmedTop (28).withTrimmedBottom (22).reduced (3);
     const int side = juce::jmin (area.getWidth(), area.getHeight());
     slider.setBounds (area.withSizeKeepingCentre (side, side));
+}
+
+//==============================================================================
+// DeviceSelectorBar (6 Modeled Hardware Profiles)
+//==============================================================================
+VocalMoodAudioProcessorEditor::DeviceSelectorBar::DeviceSelectorBar (juce::RangedAudioParameter& deviceParam)
+    : attachment (deviceParam,
+                  [this] (float newValue)
+                  {
+                      selectedIndex = juce::jlimit (0, 5, juce::roundToInt (newValue));
+                      repaint();
+                  },
+                  nullptr)
+{
+    attachment.sendInitialUpdate();
+    setRepaintsOnMouseActivity (true);
+}
+
+int VocalMoodAudioProcessorEditor::DeviceSelectorBar::indexAtX (float x) const noexcept
+{
+    const float w = static_cast<float> (getWidth());
+    if (w <= 0.0f) return -1;
+    return juce::jlimit (0, 5, static_cast<int> ((x / w) * 6.0f));
+}
+
+void VocalMoodAudioProcessorEditor::DeviceSelectorBar::paint (juce::Graphics& g)
+{
+    using namespace vm::ui;
+    const auto bounds = getLocalBounds().toFloat();
+    g.fillAll (Colours::kBackground);
+
+    const float cellW = bounds.getWidth() / 6.0f;
+    g.setFont (CustomLookAndFeel::makeMonoFont (10.5f, true));
+
+    for (int i = 0; i < 6; ++i)
+    {
+        const auto cell = juce::Rectangle<float> (static_cast<float> (i) * cellW, 0.0f, cellW, bounds.getHeight());
+        const bool selected = (i == selectedIndex);
+        const bool hovered  = (i == hoveredIndex);
+
+        if (selected)
+        {
+            g.setColour (Colours::kPanelRecessed);
+            g.fillRect (cell);
+            g.setColour (Colours::kAccentAmber);
+            g.fillRect (cell.getX(), cell.getBottom() - 2.5f, cell.getWidth(), 2.5f);
+        }
+        else if (hovered)
+        {
+            g.setColour (Colours::kControlSurface);
+            g.fillRect (cell);
+        }
+
+        if (i > 0)
+        {
+            g.setColour (Colours::kHairline);
+            g.drawVerticalLine (static_cast<int> (cell.getX()), 0.0f, bounds.getHeight());
+        }
+
+        g.setColour (selected ? Colours::kTextPrimary : Colours::kTextMuted);
+        g.drawText (kDeviceLabels[static_cast<size_t> (i)], cell, juce::Justification::centred, false);
+    }
+
+    g.setColour (Colours::kHairline);
+    g.drawHorizontalLine (getHeight() - 1, 0.0f, bounds.getWidth());
+}
+
+void VocalMoodAudioProcessorEditor::DeviceSelectorBar::mouseMove (const juce::MouseEvent& e)
+{
+    const int idx = indexAtX (e.position.x);
+    if (idx != hoveredIndex)
+    {
+        hoveredIndex = idx;
+        repaint();
+    }
+}
+
+void VocalMoodAudioProcessorEditor::DeviceSelectorBar::mouseExit (const juce::MouseEvent&)
+{
+    if (hoveredIndex != -1)
+    {
+        hoveredIndex = -1;
+        repaint();
+    }
+}
+
+void VocalMoodAudioProcessorEditor::DeviceSelectorBar::mouseDown (const juce::MouseEvent& e)
+{
+    const int idx = indexAtX (e.position.x);
+    if (idx >= 0 && idx < 6 && idx != selectedIndex)
+        attachment.setValueAsCompleteGesture (static_cast<float> (idx));
 }
 
 //==============================================================================
@@ -71,12 +158,8 @@ VocalMoodAudioProcessorEditor::VocalMoodAudioProcessorEditor (VocalMoodAudioProc
     setLookAndFeel (&customLookAndFeel);
 
     auto& apvts = audioProcessor.getAPVTS();
-    auto& pm    = audioProcessor.getPresetManager();
 
-    // 1. Header Preset Browser (< [ComboBox] >)
-    for (int i = 0; i < pm.getNumPresets(); ++i)
-        presetComboBox.addItem (juce::String ("0") + juce::String (i + 1) + "  " + pm.getPresetName (i), i + 1);
-
+    // 1. Header Preset Browser (< [Dropdown] > + SAVE)
     presetComboBox.setJustificationType (juce::Justification::centredLeft);
     presetComboBox.onChange = [this]
     {
@@ -88,18 +171,21 @@ VocalMoodAudioProcessorEditor::VocalMoodAudioProcessorEditor (VocalMoodAudioProc
     prevPresetButton.onClick = [this]
     {
         audioProcessor.getPresetManager().prevPreset();
-        syncPresetComboBox();
+        rebuildPresetComboBox();
     };
 
     nextPresetButton.onClick = [this]
     {
         audioProcessor.getPresetManager().nextPreset();
-        syncPresetComboBox();
+        rebuildPresetComboBox();
     };
+
+    savePresetButton.onClick = [this] { promptSaveUserPreset(); };
 
     addAndMakeVisible (prevPresetButton);
     addAndMakeVisible (presetComboBox);
     addAndMakeVisible (nextPresetButton);
+    addAndMakeVisible (savePresetButton);
 
     // 2. BYPASS hardware toggle button
     bypassButton.setClickingTogglesState (true);
@@ -107,19 +193,27 @@ VocalMoodAudioProcessorEditor::VocalMoodAudioProcessorEditor (VocalMoodAudioProc
     bypassAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
         apvts, vm::Params::kBypass, bypassButton);
 
-    // 3. Central Visualizer & Texture Type selector
+    // 3. 6-Way Modeled Device Selector Bar
+    if (auto* devParam = apvts.getParameter (vm::Params::kDevice))
+    {
+        deviceSelector = std::make_unique<DeviceSelectorBar> (*devParam);
+        addAndMakeVisible (*deviceSelector);
+    }
+
+    // 4. Central Visualizer & Texture Type selector
     if (auto* texTypeParam = apvts.getParameter (vm::Params::kTextureType))
     {
         visualizer = std::make_unique<vm::ui::MoodVisualizer> (*texTypeParam);
         addAndMakeVisible (*visualizer);
     }
 
-    // 4. Bottom Control Deck: 6 Boutique Rotary Controls
-    bandwidthKnob = std::make_unique<HardwareKnob> ("BANDWIDTH", "FILTER / EQ",  apvts, vm::Params::kBandwidth);
+    // 5. Bottom Control Deck: 7 Boutique Rotary Controls
+    bandwidthKnob = std::make_unique<HardwareKnob> ("CHARACTER", "DEVICE EQ",    apvts, vm::Params::kBandwidth);
     driveKnob     = std::make_unique<HardwareKnob> ("DRIVE",     "SAT / GRIT",   apvts, vm::Params::kDrive);
     wobbleKnob    = std::make_unique<HardwareKnob> ("WOBBLE",    "WOW / DRIFT",  apvts, vm::Params::kWobble);
     textureKnob   = std::make_unique<HardwareKnob> ("TEXTURE",   "NOISE LEVEL",  apvts, vm::Params::kTexture);
     spaceKnob     = std::make_unique<HardwareKnob> ("SPACE",     "ROOM / DEPTH", apvts, vm::Params::kSpace);
+    duckKnob      = std::make_unique<HardwareKnob> ("DUCK",      "VOCAL DUCK",   apvts, vm::Params::kDuck);
     mixKnob       = std::make_unique<HardwareKnob> ("MIX",       "DRY / WET",    apvts, vm::Params::kMix);
 
     addAndMakeVisible (*bandwidthKnob);
@@ -127,11 +221,11 @@ VocalMoodAudioProcessorEditor::VocalMoodAudioProcessorEditor (VocalMoodAudioProc
     addAndMakeVisible (*wobbleKnob);
     addAndMakeVisible (*textureKnob);
     addAndMakeVisible (*spaceKnob);
+    addAndMakeVisible (*duckKnob);
     addAndMakeVisible (*mixKnob);
 
-    syncPresetComboBox();
+    rebuildPresetComboBox();
 
-    // Fixed studio hardware size: 780 x 440 px
     setResizable (false, false);
     setSize (kEditorWidth, kEditorHeight);
 
@@ -144,20 +238,62 @@ VocalMoodAudioProcessorEditor::~VocalMoodAudioProcessorEditor()
     setLookAndFeel (nullptr);
 }
 
-void VocalMoodAudioProcessorEditor::syncPresetComboBox()
+void VocalMoodAudioProcessorEditor::rebuildPresetComboBox()
 {
-    const int idx = audioProcessor.getPresetManager().getCurrentPresetIndex();
-    presetComboBox.setSelectedId (idx + 1, juce::dontSendNotification);
+    auto& pm = audioProcessor.getPresetManager();
+    pm.refreshUserPresets();
+
+    presetComboBox.clear (juce::dontSendNotification);
+
+    const int numFactory = pm.getNumFactoryPresets();
+    for (int i = 0; i < numFactory; ++i)
+        presetComboBox.addItem ("0" + juce::String (i + 1) + "  " + pm.getPresetName (i), i + 1);
+
+    const int numUser = pm.getNumUserPresets();
+    if (numUser > 0)
+    {
+        presetComboBox.addSeparator();
+        presetComboBox.addSectionHeading ("USER PRESETS");
+        for (int u = 0; u < numUser; ++u)
+        {
+            const int globalIdx = numFactory + u;
+            presetComboBox.addItem ("U" + juce::String (u + 1) + "  " + pm.getPresetName (globalIdx), globalIdx + 1);
+        }
+    }
+
+    const int activeIdx = pm.getCurrentPresetIndex();
+    presetComboBox.setSelectedId (activeIdx + 1, juce::dontSendNotification);
+}
+
+void VocalMoodAudioProcessorEditor::promptSaveUserPreset()
+{
+    auto* aw = new juce::AlertWindow ("Save User Preset",
+                                      "Enter a name for your custom VocalMood preset:",
+                                      juce::MessageBoxIconType::NoIcon,
+                                      this);
+    aw->addTextEditor ("presetName", "My Vocal Mood", "Preset Name:");
+    aw->addButton ("SAVE", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    aw->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    juce::Component::SafePointer<VocalMoodAudioProcessorEditor> safeThis (this);
+    aw->enterModalState (true, juce::ModalCallbackFunction::create ([safeThis, aw] (int result)
+    {
+        if (result == 1 && safeThis != nullptr)
+        {
+            const auto name = aw->getTextEditorContents ("presetName");
+            if (safeThis->audioProcessor.getPresetManager().saveUserPreset (name))
+                safeThis->rebuildPresetComboBox();
+        }
+    }), true);
 }
 
 void VocalMoodAudioProcessorEditor::paint (juce::Graphics& g)
 {
     using namespace vm::ui;
 
-    // 1. Matte deep charcoal chassis
     g.fillAll (Colours::kBackground);
 
-    // 2. Header title: "VOCAL MOOD // VM-01"
+    // Header title: "VOCAL MOOD // VM-01"
     {
         const auto hRect = headerBounds.toFloat();
         auto monoBold = CustomLookAndFeel::makeMonoFont (13.5f, true);
@@ -179,41 +315,30 @@ void VocalMoodAudioProcessorEditor::paint (juce::Graphics& g)
                     juce::Rectangle<float> (18.0f + brandW, hRect.getY(), 96.0f, hRect.getHeight()),
                     juce::Justification::centredLeft, false);
 
-        // Subtle "PRESET" micro-label left of preset browser
-        g.setFont (CustomLookAndFeel::makeMonoFont (9.5f, false));
-        g.setColour (Colours::kTextMuted);
-        g.drawText ("MOOD",
-                    juce::Rectangle<float> (static_cast<float> (prevPresetButton.getX() - 44), hRect.getY(),
-                                            38.0f, hRect.getHeight()),
-                    juce::Justification::centredRight, false);
-
-        // Header bottom 1px hairline
         g.setColour (Colours::kHairline);
         g.drawHorizontalLine (headerBounds.getBottom() - 1, 0.0f, static_cast<float> (getWidth()));
     }
 
-    // 3. Control Deck architectural section dividers
+    // Control Deck dividers (7 columns)
     {
-        const int colW = controlDeckBounds.getWidth() / 6;
+        const int colW = controlDeckBounds.getWidth() / 7;
         g.setColour (Colours::kHairline);
-        for (int i = 1; i < 6; ++i)
+        for (int i = 1; i < 7; ++i)
         {
             const int x = controlDeckBounds.getX() + i * colW;
             g.drawVerticalLine (x,
                                 static_cast<float> (controlDeckBounds.getY() + 14),
-                                static_cast<float> (controlDeckBounds.getBottom() - 14));
+                                static_cast<float> (controlDeckBounds.getBottom() - 28));
         }
 
-        // Subtle bottom status bar caption
         g.setFont (CustomLookAndFeel::makeMonoFont (8.5f, false));
         g.setColour (Colours::kTextMuted.withAlpha (0.55f));
-        g.drawText ("VOICE-OVER & CHARACTER PROCESSOR  //  AUTO-GAIN ACTIVE  //  DOUBLE-CLICK KNOB TO RESET",
-                    juce::Rectangle<float> (18.0f, static_cast<float> (getHeight() - 19),
+        g.drawText ("VOCAL MOOD v1.1  //  6 DEVICE MODELS  //  AUTO VOCAL DUCKING  //  DOUBLE-CLICK KNOB TO RESET",
+                    juce::Rectangle<float> (18.0f, static_cast<float> (getHeight() - 22),
                                             static_cast<float> (getWidth() - 36), 14.0f),
                     juce::Justification::centred, false);
     }
 
-    // Outer 1px frame hairline
     g.setColour (Colours::kHairline);
     g.drawRect (getLocalBounds(), 1);
 }
@@ -228,57 +353,61 @@ void VocalMoodAudioProcessorEditor::resized()
         const int ctrlH = 26;
         const int ctrlY = headerBounds.getCentreY() - ctrlH / 2;
 
-        // Right: BYPASS button
-        const int bypassW = 76;
+        const int bypassW = 74;
         bypassButton.setBounds (headerBounds.getRight() - 16 - bypassW, ctrlY, bypassW, ctrlH);
 
-        // Center-Right: Prominent Preset Browser (< [Dropdown 240px] >)
+        const int saveW = 54;
+        savePresetButton.setBounds (bypassButton.getX() - 10 - saveW, ctrlY, saveW, ctrlH);
+
         const int arrowW = 26;
-        const int comboW = 248;
-        const int browserRight = bypassButton.getX() - 16;
+        const int comboW = 240;
+        const int browserRight = savePresetButton.getX() - 6;
 
         nextPresetButton.setBounds (browserRight - arrowW, ctrlY, arrowW, ctrlH);
         presetComboBox.setBounds   (nextPresetButton.getX() - 4 - comboW, ctrlY, comboW, ctrlH);
         prevPresetButton.setBounds (presetComboBox.getX() - 4 - arrowW, ctrlY, arrowW, ctrlH);
     }
 
-    // 2. Central Visualizer Display (184 px)
+    // 2. 6-Way Modeled Device Selector Bar (34 px)
+    if (deviceSelector != nullptr)
+        deviceSelector->setBounds (area.removeFromTop (34));
+
+    // 3. Central Visualizer Display (184 px)
     auto vizArea = area.removeFromTop (184);
     if (visualizer != nullptr)
         visualizer->setBounds (vizArea);
 
-    // 3. Bottom Control Deck (remaining 204 px)
+    // 4. Bottom Control Deck (remaining 210 px, generous bottom margin so footer never clips)
     controlDeckBounds = area;
     {
-        auto deck = controlDeckBounds.reduced (6, 16).withTrimmedBottom (10);
-        const int colW = deck.getWidth() / 6;
+        auto deck = controlDeckBounds.reduced (8, 16).withTrimmedBottom (20);
+        const int colW = deck.getWidth() / 7;
 
-        bandwidthKnob->setBounds (deck.removeFromLeft (colW).reduced (4, 0));
-        driveKnob->setBounds     (deck.removeFromLeft (colW).reduced (4, 0));
-        wobbleKnob->setBounds    (deck.removeFromLeft (colW).reduced (4, 0));
-        textureKnob->setBounds   (deck.removeFromLeft (colW).reduced (4, 0));
-        spaceKnob->setBounds     (deck.removeFromLeft (colW).reduced (4, 0));
-        mixKnob->setBounds       (deck.reduced (4, 0));
+        bandwidthKnob->setBounds (deck.removeFromLeft (colW).reduced (2, 0));
+        driveKnob->setBounds     (deck.removeFromLeft (colW).reduced (2, 0));
+        wobbleKnob->setBounds    (deck.removeFromLeft (colW).reduced (2, 0));
+        textureKnob->setBounds   (deck.removeFromLeft (colW).reduced (2, 0));
+        spaceKnob->setBounds     (deck.removeFromLeft (colW).reduced (2, 0));
+        duckKnob->setBounds      (deck.removeFromLeft (colW).reduced (2, 0));
+        mixKnob->setBounds       (deck.reduced (2, 0));
     }
 }
 
 void VocalMoodAudioProcessorEditor::timerCallback()
 {
-    if (visualizer != nullptr)
+    if (visualizer != nullptr && deviceSelector != nullptr)
     {
-        visualizer->updateTelemetry (bandwidthKnob->getNormalizedValue(),
-                                     driveKnob->getNormalizedValue(),
-                                     wobbleKnob->getNormalizedValue(),
+        visualizer->updateTelemetry (deviceSelector->getSelectedDevice(),
+                                     bandwidthKnob->getNormalizedValue(),
                                      textureKnob->getNormalizedValue(),
-                                     spaceKnob->getNormalizedValue(),
+                                     duckKnob->getNormalizedValue(),
                                      bypassButton.getToggleState(),
-                                     audioProcessor.getInputLevel(),
                                      audioProcessor.getOutputLevel(),
-                                     audioProcessor.getTextureLevel());
+                                     audioProcessor.getTextureLevel(),
+                                     audioProcessor.getDuckReduction());
     }
 
-    // Keep dropdown synchronized if host changes program via DAW preset selector
     const int activePreset = audioProcessor.getPresetManager().getCurrentPresetIndex();
     if (presetComboBox.getSelectedId() != activePreset + 1)
-        syncPresetComboBox();
+        presetComboBox.setSelectedId (activePreset + 1, juce::dontSendNotification);
 }
