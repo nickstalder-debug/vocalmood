@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOCAL MOOD VM-01 — Retro Vocal Character Plugin ($9)</title>
+    <meta name="description" content="6 modeled speaker devices, automatic vocal ducking on reverb & noise, procedural vinyl/tape textures, and user presets. VST3, AU & Standalone for Mac & Windows — $9.">
+    <link rel="icon" type="image/png" href="assets/logo-mark.png">
+    <meta property="og:title" content="VOCAL MOOD VM-01 — Retro Vocal Character Plugin">
+    <meta property="og:description" content="6 modeled speaker devices, automatic vocal ducking & procedural textures. Try it live in your browser — $9 one-time.">
+    <meta property="og:image" content="https://vocalmood-vm01.web.app/assets/vocalmood-daw-screenshot.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <!-- =================================================================== -->
+    <!-- TOP BAR (NEW WORDMARK + CLEAN NAV + BLACK PILL CTA)                 -->
+    <!-- =================================================================== -->
+    <header class="top-nav">
+        <div class="container nav-inner">
+            <a href="#" class="brand-wordmark-link" aria-label="VocalMood Home">
+                <img src="assets/logo-wordmark.png" alt="VOCAL MOOD" height="30" style="height:30px;width:auto;" class="brand-wordmark-img">
+            </a>
+
+            <nav class="nav-links" aria-label="Primary">
+                <a href="#features">Features</a>
+                <a href="#demo">Live Demo</a>
+                <a href="#pricing">Pricing</a>
+                <a href="contact.html">Contact</a>
+            </nav>
+
+            <button type="button" class="pill-btn pill-black pill-sm js-buy-cta">
+                <span>Buy VM-01 · $9</span>
+                <span class="pill-accent">»</span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <!-- =============================================================== -->
+        <!-- SWISS EDITORIAL HERO (EXACT MOCKUP COMPOSITION)                 -->
+        <!-- =============================================================== -->
+        <section class="hero">
+            <img src="assets/logo-mark.png" alt="" aria-hidden="true" class="hero-burst-bg">
+
+            <div class="container hero-grid">
+                <div aria-hidden="true"></div>
+
+                <div class="hero-main">
+                    <span class="hero-kicker reveal" style="--delay: 0ms;">VM-01 · v1.1 · C++20 / JUCE 8</span>
+
+                    <h1 class="hero-title reveal" style="--delay: 70ms;">
+                        RETRO VOCAL<br>
+                        CHARACTER.<br>
+                        ONE CLICK.
+                    </h1>
+
+                    <p class="hero-subtitle reveal" style="--delay: 140ms;">
+                        Six modeled speaker devices, automatic vocal ducking, and procedural textures — built to replace cluttered 6-plugin vocal chains.
+                    </p>
+
+                    <div class="hero-actions reveal" style="--delay: 200ms;">
+                        <button type="button" class="pill-btn pill-black pill-lg js-buy-cta">
+                            <span>Buy VocalMood — $9</span>
+                            <span class="pill-accent">»</span>
+                        </button>
+                        <a href="#demo" class="pill-btn pill-stone pill-lg">
+                            Try live demo »
+                        </a>
+                    </div>
+
+                    <p class="hero-meta reveal" style="--delay: 250ms;">
+                        $9 one-time · VST3, AU &amp; Standalone (Windows &amp; macOS Universal) · Zero DRM
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- DAW COMPATIBILITY STRIP                                         -->
+        <!-- =============================================================== -->
+        <section class="daw-strip" aria-label="Supported DAWs">
+            <div class="container daw-strip-grid">
+                <span class="daw-item">STUDIO ONE</span>
+                <span class="daw-item">FL STUDIO</span>
+                <span class="daw-item">ABLETON LIVE</span>
+                <span class="daw-item">LOGIC PRO</span>
+                <span class="daw-item">CUBASE</span>
+                <span class="daw-item">REAPER</span>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PHILOSOPHY & 3 BOLD CORAL FEATURE CARDS (MOCKUP STYLE)          -->
+        <!-- =============================================================== -->
+        <section id="features" class="editorial-section">
+            <div class="container">
+                <span class="editorial-kicker reveal">OUR APPROACH</span>
+                <h2 class="editorial-heading reveal" style="--delay: 60ms;">
+                    What it does. How it sounds.<br>
+                    Why it replaces six plugins.
+                </h2>
+
+                <div class="coral-cards-grid">
+                    <article class="coral-card reveal" style="--delay: 0ms;">
+                        <span class="coral-card-icon">01</span>
+                        <h3>6 Modeled Speaker Devices</h3>
+                        <p>Switch between Telephone, AM Radio, Megaphone, Dictaphone, Vinyl, and Cassette — each with custom multi-peak resonances, saturation voicing, and authentic mono collapse.</p>
+                    </article>
+
+                    <article class="coral-card reveal" style="--delay: 80ms;">
+                        <span class="coral-card-icon">02</span>
+                        <h3>Automatic Vocal Ducking</h3>
+                        <p>Turn up <strong>DUCK</strong> to sidechain both Space (reverb) and Texture (noise) directly from your dry voice. Words stay crystal-clear while ambience blooms in the pauses.</p>
+                    </article>
+
+                    <article class="coral-card reveal" style="--delay: 160ms;">
+                        <span class="coral-card-icon">03</span>
+                        <h3>Procedural Noise &amp; User Presets</h3>
+                        <p>Real-time Vinyl, Tape, AM Static, and Room textures that mute automatically when your DAW stops — plus 8 factory moods and unlimited custom <code>.vmpreset</code> saving.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- REAL VST3 CAPTURE PROOF                                         -->
+        <!-- =============================================================== -->
+        <section class="proof-section">
+            <div class="container">
+                <figure class="daw-proof-frame reveal">
+                    <div class="daw-proof-bar">
+                        <span class="proof-dots"><i></i><i></i><i></i></span>
+                        <span>VOCALMOOD v1.1 · NATIVE VST3 IN STUDIO ONE</span>
+                        <span class="proof-ver">WIN + MAC</span>
+                    </div>
+                    <img src="assets/vocalmood-daw-screenshot.png?v=7" alt="VocalMood v1.1 running natively in Studio One" class="daw-proof-img">
+                </figure>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- INTERACTIVE LIVE WEB AUDIO DEMO (OBAMA SPEECH)                  -->
+        <!-- =============================================================== -->
+        <section id="demo" class="demo-section">
+            <div class="container">
+                <div class="demo-header reveal">
+                    <div>
+                        <span class="editorial-kicker">LIVE BROWSER UNIT</span>
+                        <h2 class="editorial-heading" style="margin-bottom: 0;">Hear it right now.</h2>
+                    </div>
+                    <p>
+                        Hit Play on Barack Obama's Victory Speech, click through all <strong>6 devices</strong> and <strong>8 moods</strong>, or drag any knob live.
+                    </p>
+                </div>
+
+                <div class="rack-stage">
+                    <div class="vm-rack" id="vmRack">
+                        <div class="rack-transport-bar">
+                            <div class="transport-left">
+                                <button type="button" id="playPauseBtn" class="transport-play-btn" aria-label="Play or pause speech preview">
+                                    <span class="play-icon" id="playIcon">▶</span>
+                                    <span id="playLabel">PLAY SPEECH</span>
+                                </button>
+
+                                <button type="button" id="loopToggleBtn" class="transport-chip is-active" title="Toggle seamless loop">
+                                    LOOP
+                                </button>
+
+                                <div class="track-meta">
+                                    <span class="track-label js-demo-title">BARACK OBAMA — VICTORY SPEECH (DRY SOURCE)</span>
+                                    <span class="track-status" id="audioStatusText">READY · PRESS PLAY TO AUDITION</span>
+                                </div>
+                            </div>
+
+                            <div class="transport-scrubber-wrap">
+                                <span class="timecode" id="timeCurrent">0:00</span>
+                                <input type="range" id="seekBar" class="transport-scrubber" min="0" max="1000" value="0" aria-label="Seek audio position">
+                                <span class="timecode" id="timeDuration">0:00</span>
+                            </div>
+                        </div>
+
+                        <div class="vm-faceplate">
+                            <div class="fp-header">
+                                <div class="fp-brand">
+                                    <span class="fp-title">VOCAL MOOD</span>
+                                    <span class="fp-model">// VM-01</span>
+                                </div>
+
+                                <div class="fp-preset-browser">
+                                    <button type="button" id="prevPresetBtn" class="fp-btn fp-arrow-btn" aria-label="Previous preset">&lt;</button>
+                                    <select id="presetSelect" class="fp-select" aria-label="Select Factory Preset"></select>
+                                    <button type="button" id="nextPresetBtn" class="fp-btn fp-arrow-btn" aria-label="Next preset">&gt;</button>
+                                </div>
+
+                                <button type="button" id="bypassBtn" class="fp-btn fp-bypass-btn" aria-pressed="false">
+                                    <span class="bypass-dot"></span>
+                                    BYPASS
+                                </button>
+                            </div>
+
+                            <div class="fp-device-strip" id="deviceStrip" role="radiogroup" aria-label="Speaker Device Model">
+                                <button type="button" class="dev-btn" data-device="0">TELEPHONE</button>
+                                <button type="button" class="dev-btn is-active" data-device="1">AM RADIO</button>
+                                <button type="button" class="dev-btn" data-device="2">MEGAPHONE</button>
+                                <button type="button" class="dev-btn" data-device="3">DICTAPHONE</button>
+                                <button type="button" class="dev-btn" data-device="4">VINYL</button>
+                                <button type="button" class="dev-btn" data-device="5">CASSETTE</button>
+                            </div>
+
+                            <div class="fp-preset-strip" id="presetStrip" role="tablist" aria-label="Quick Factory Presets"></div>
+
+                            <div class="fp-viz-row">
+                                <div class="fp-canvas-wrap">
+                                    <canvas id="moodCanvas" width="616" height="196"></canvas>
+                                </div>
+
+                                <div class="fp-texture-col">
+                                    <div class="fp-texture-header">
+                                        <span>TEXTURE</span>
+                                        <span class="tex-led" id="texActivityLed"></span>
+                                    </div>
+                                    <div class="fp-texture-stack" id="textureStack">
+                                        <button type="button" class="tex-btn" data-texture="0"><span>VINYL</span><small>01</small></button>
+                                        <button type="button" class="tex-btn" data-texture="1"><span>TAPE</span><small>02</small></button>
+                                        <button type="button" class="tex-btn is-selected" data-texture="2"><span>STATIC</span><small>03</small></button>
+                                        <button type="button" class="tex-btn" data-texture="3"><span>ROOM</span><small>04</small></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="fp-control-deck" id="controlDeck">
+                                <div class="knob-cell" data-param="bandwidth">
+                                    <div class="knob-title">CHARACTER</div>
+                                    <div class="knob-sub">DEVICE EQ</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Character" aria-valuemin="0" aria-valuemax="100" aria-valuenow="88"></div>
+                                    <div class="knob-readout">88%</div>
+                                </div>
+                                <div class="knob-cell" data-param="drive">
+                                    <div class="knob-title">DRIVE</div>
+                                    <div class="knob-sub">SAT / GRIT</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Drive" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46"></div>
+                                    <div class="knob-readout">46%</div>
+                                </div>
+                                <div class="knob-cell" data-param="wobble">
+                                    <div class="knob-title">WOBBLE</div>
+                                    <div class="knob-sub">WOW / DRIFT</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Wobble" aria-valuemin="0" aria-valuemax="100" aria-valuenow="16"></div>
+                                    <div class="knob-readout">16%</div>
+                                </div>
+                                <div class="knob-cell" data-param="texture">
+                                    <div class="knob-title">TEXTURE</div>
+                                    <div class="knob-sub">NOISE LEVEL</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Texture" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"></div>
+                                    <div class="knob-readout">42%</div>
+                                </div>
+                                <div class="knob-cell" data-param="space">
+                                    <div class="knob-title">SPACE</div>
+                                    <div class="knob-sub">ROOM / DEPTH</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Space" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18"></div>
+                                    <div class="knob-readout">18%</div>
+                                </div>
+                                <div class="knob-cell" data-param="duck">
+                                    <div class="knob-title">DUCK</div>
+                                    <div class="knob-sub">VOCAL DUCK</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Duck" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"></div>
+                                    <div class="knob-readout">38%</div>
+                                </div>
+                                <div class="knob-cell" data-param="mix">
+                                    <div class="knob-title">MIX</div>
+                                    <div class="knob-sub">DRY / WET</div>
+                                    <div class="knob-dial" tabindex="0" role="slider" aria-label="Mix" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+                                    <div class="knob-readout">100%</div>
+                                </div>
+                            </div>
+
+                            <div class="fp-footer-strip">
+                                <span>DRAG KNOBS OR SCROLL · DOUBLE-CLICK TO RESET · SPACE TO PLAY/PAUSE</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- FULL-BLEED CORAL SUNBURST PRICING BANNER ($9 ONE-TIME)          -->
+        <!-- =============================================================== -->
+        <section id="pricing" class="coral-banner">
+            <svg class="coral-sunburst" viewBox="0 0 980 490" fill="none" aria-hidden="true">
+                <g stroke="#ffffff" stroke-width="1.5">
+                    <line x1="490" y1="490" x2="490" y2="0"/>
+                    <line x1="490" y1="490" x2="350" y2="15"/>
+                    <line x1="490" y1="490" x2="630" y2="15"/>
+                    <line x1="490" y1="490" x2="215" y2="65"/>
+                    <line x1="490" y1="490" x2="765" y2="65"/>
+                    <line x1="490" y1="490" x2="100" y2="145"/>
+                    <line x1="490" y1="490" x2="880" y2="145"/>
+                    <line x1="490" y1="490" x2="25"  y2="250"/>
+                    <line x1="490" y1="490" x2="955" y2="250"/>
+                    <line x1="490" y1="490" x2="0"   y2="370"/>
+                    <line x1="490" y1="490" x2="980" y2="370"/>
+                </g>
+            </svg>
+
+            <div class="container pricing-grid">
+                <div class="reveal">
+                    <span class="banner-kicker">ONE PLUGIN · NO SUBSCRIPTIONS</span>
+                    <h2 class="banner-title">Own VocalMood VM-01 forever.</h2>
+                    <p class="banner-desc">
+                        Pay once, download immediately for both Windows and macOS, and use it across unlimited commercial projects.
+                    </p>
+
+                    <ul class="banner-list">
+                        <li>Windows 64-bit: VST3 + Standalone (.exe)</li>
+                        <li>macOS Universal (M1–M4 &amp; Intel): VST3 + AU + Standalone (.app)</li>
+                        <li>6 Modeled Speaker Devices + Auto Vocal Ducking</li>
+                        <li>8 Factory Mood Presets + Custom User Presets</li>
+                        <li>Zero DRM · No iLok · Instant Verified Download</li>
+                    </ul>
+                </div>
+
+                <div class="pricing-box reveal" style="--delay: 90ms;">
+                    <div class="pricing-box-top">
+                        <span>VOCAL MOOD VM-01</span>
+                        <span>v1.1 FULL LICENSE</span>
+                    </div>
+
+                    <div class="pricing-box-price">
+                        <span class="price-big">$9</span>
+                        <span class="price-sub">USD · ONE-TIME PAYMENT</span>
+                    </div>
+
+                    <button type="button" class="pill-btn pill-black pill-lg pill-full js-buy-cta">
+                        <span>Buy VocalMood — $9</span>
+                        <span class="pill-accent">»</span>
+                    </button>
+
+                    <p class="pricing-box-note">
+                        Secure Stripe Checkout · Instant Windows &amp; macOS Download
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- FOOTER (NEW WORDMARK + INSTAGRAM @vocalmood_vm + CONTACT + IMPRESSUM)-->
+    <!-- =================================================================== -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="assets/logo-wordmark.png" alt="VOCAL MOOD" height="24" style="height:24px;width:auto;" class="footer-wordmark">
+                <span class="footer-copy">VM-01 · v1.1</span>
+            </div>
+
+            <div class="footer-links">
+                <a href="#demo">Live Demo</a>
+                <a href="#pricing">Pricing ($9)</a>
+                <a href="contact.html">Contact</a>
+                <a href="https://www.instagram.com/vocalmood_vm/" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="VocalMood on Instagram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>@vocalmood_vm</span>
+                </a>
+                <a href="impressum.html">Impressum</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="config.js?v=9"></script>
+    <script src="dsp-preview.js?v=9"></script>
+</body>
+</html>

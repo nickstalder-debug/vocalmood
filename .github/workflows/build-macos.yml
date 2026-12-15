@@ -25,7 +25,7 @@ jobs:
         run: |
           cmake --build build --config Release --target VocalMood_VST3 VocalMood_AU VocalMood_Standalone --parallel
 
-      - name: Ad-hoc codesign and package VocalMood_v1.0_macOS.zip
+      - name: Ad-hoc codesign, run Apple auval Audio Unit check, and package ZIP
         run: |
           mkdir -p dist/VocalMood_macOS
           cp -R build/VocalMood_artefacts/Release/VST3/VocalMood.vst3 dist/VocalMood_macOS/
@@ -36,10 +36,11 @@ jobs:
           codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.component
           codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.app
 
-                 mkdir -p ~/Library/Audio/Plug-Ins/Components
-       cp -R dist/VocalMood_macOS/VocalMood.component ~/Library/Audio/Plug-Ins/Components/
-       killall -9 AudioComponentRegistrar || true
-       auval -v aufx Vm01 Vmod
+          # Install AU locally on the macOS runner and validate with Apple's official auval tool
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/VocalMood_macOS/VocalMood.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Vm01 Vmod
 
           cat << 'EOF' > dist/VocalMood_macOS/INSTALL_MAC.txt
           ======================================================================

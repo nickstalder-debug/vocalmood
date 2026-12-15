@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact — VOCAL MOOD VM-01</title>
+    <link rel="icon" type="image/png" href="assets/logo-mark.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+    <header class="top-nav">
+        <div class="container nav-inner">
+            <a href="index.html" class="brand-wordmark-link" aria-label="VocalMood Home">
+                <img src="assets/logo-wordmark.png" alt="VOCAL MOOD" height="30" style="height:30px;width:auto;" class="brand-wordmark-img">
+            </a>
+
+            <nav class="nav-links" aria-label="Primary">
+                <a href="index.html#features">Features</a>
+                <a href="index.html#demo">Live Demo</a>
+                <a href="index.html#pricing">Pricing</a>
+                <a href="contact.html" class="is-current">Contact</a>
+            </nav>
+
+            <a href="index.html" class="pill-btn pill-stone pill-sm">← Back</a>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <div class="container" style="max-width: 660px;">
+            <div class="editorial-card">
+                <span class="editorial-kicker">SUPPORT &amp; INQUIRIES</span>
+                <h1 class="editorial-heading" style="margin-bottom: 12px; font-size: 36px;">Get in touch.</h1>
+                <p style="color: var(--ink-soft); margin: 0 0 28px; font-size: 15px;">
+                    Questions about VocalMood VM-01, installation, DAW compatibility, or your order? Send a message below — all inquiries go directly to <code>yopikk@yahoo.com</code>.
+                </p>
+
+                <form id="contactForm" novalidate>
+                    <label class="form-label" for="contactName">YOUR NAME</label>
+                    <input type="text" id="contactName" name="name" class="form-input" placeholder="Alex / Studio Name" required>
+
+                    <label class="form-label" for="contactEmail">YOUR EMAIL</label>
+                    <input type="email" id="contactEmail" name="email" class="form-input" placeholder="you@studio.com" autocomplete="email" required>
+
+                    <label class="form-label" for="contactTopic">TOPIC</label>
+                    <select id="contactTopic" name="topic" class="form-input" style="cursor: pointer;">
+                        <option value="Plugin Support / Install">Plugin Support / Install</option>
+                        <option value="Purchase / Download Help">Purchase / Download Help</option>
+                        <option value="Feature Request / Feedback">Feature Request / Feedback</option>
+                        <option value="General Inquiry">General Inquiry</option>
+                    </select>
+
+                    <label class="form-label" for="contactMessage">MESSAGE</label>
+                    <textarea id="contactMessage" name="message" class="form-input" rows="5" placeholder="Tell me your DAW, OS (Windows/macOS), and how I can help..." required></textarea>
+
+                    <div class="alert-box alert-error" id="contactError" role="alert" hidden></div>
+                    <div class="alert-box alert-success" id="contactSuccess" role="status" hidden></div>
+
+                    <button type="submit" class="pill-btn pill-black pill-lg pill-full" id="contactSubmitBtn">
+                        <span id="contactSubmitLabel">Send Message</span>
+                        <span class="pill-accent">»</span>
+                    </button>
+                </form>
+
+                <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--stone-border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 13.5px; color: var(--ink-soft);">
+                    <span>Direct email: <a href="mailto:yopikk@yahoo.com" style="color: var(--coral); font-weight: 600; text-decoration: underline;">yopikk@yahoo.com</a></span>
+                    <a href="https://www.instagram.com/vocalmood_vm/" target="_blank" rel="noopener noreferrer" class="social-link">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                        </svg>
+                        <span>@vocalmood_vm</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="assets/logo-wordmark.png" alt="VOCAL MOOD" height="24" style="height:24px;width:auto;" class="footer-wordmark">
+                <span class="footer-copy">VM-01 · v1.1</span>
+            </div>
+
+            <div class="footer-links">
+                <a href="index.html#demo">Live Demo</a>
+                <a href="index.html#pricing">Pricing ($9)</a>
+                <a href="contact.html">Contact</a>
+                <a href="https://www.instagram.com/vocalmood_vm/" target="_blank" rel="noopener noreferrer" class="social-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>@vocalmood_vm</span>
+                </a>
+                <a href="impressum.html">Impressum</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="config.js?v=9"></script>
+    <script>
+        (() => {
+            const CFG = window.VOCALMOOD_CONFIG || {};
+            const TARGET_EMAIL = CFG.supportEmail || "yopikk@yahoo.com";
+            const form = document.getElementById("contactForm");
+            const errEl = document.getElementById("contactError");
+            const okEl = document.getElementById("contactSuccess");
+            const btn = document.getElementById("contactSubmitBtn");
+            const btnLabel = document.getElementById("contactSubmitLabel");
+
+            async function fetchWithTimeout(url, options, timeoutMs = 7000) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    return await fetch(url, { ...options, signal: controller.signal });
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                errEl.hidden = true;
+                okEl.hidden = true;
+
+                const name = document.getElementById("contactName").value.trim();
+                const email = document.getElementById("contactEmail").value.trim();
+                const topic = document.getElementById("contactTopic").value;
+                const message = document.getElementById("contactMessage").value.trim();
+
+                if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || message.length < 3) {
+                    errEl.textContent = "Please fill in your name, a valid email address, and your message.";
+                    errEl.hidden = false;
+                    return;
+                }
+
+                btn.disabled = true;
+                btnLabel.textContent = "Sending...";
+
+                let delivered = false;
+
+                try {
+                    // 1. Try backend Cloud Function (/api/contact) first
+                    try {
+                        const apiRes = await fetchWithTimeout("/api/contact", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                            body: JSON.stringify({ name, email, topic, message })
+                        }, 6500);
+                        if (apiRes.ok) {
+                            const json = await apiRes.json().catch(() => ({}));
+                            if (json.ok) delivered = true;
+                        }
+                    } catch (_) {}
+
+                    // 2. Fallback: FormSubmit.co -> yopikk@yahoo.com + Firebase RTDB write-only backup in parallel
+                    if (!delivered) {
+                        const jobs = [];
+
+                        jobs.push(
+                            fetchWithTimeout(`https://formsubmit.co/ajax/${encodeURIComponent(TARGET_EMAIL)}`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                                body: JSON.stringify({
+                                    name,
+                                    email,
+                                    _replyto: email,
+                                    _subject: `[VocalMood] ${topic} — ${name}`,
+                                    topic,
+                                    message
+                                })
+                            }, 7000).then((r) => r.ok).catch(() => false)
+                        );
+
+                        const rtdb = (CFG.firebaseRtdbUrl || "").replace(/\/+$/, "");
+                        if (rtdb) {
+                            jobs.push(
+                                fetchWithTimeout(`${rtdb}/contactMessages.json`, {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ name, email, topic, message, createdAt: Date.now() })
+                                }, 7000).then((r) => r.ok).catch(() => false)
+                            );
+                        }
+
+                        const results = await Promise.all(jobs);
+                        delivered = results.some(Boolean);
+                    }
+
+                    if (delivered) {
+                        okEl.textContent = `Message sent! Thanks ${name} — I'll reply to ${email} from ${TARGET_EMAIL} shortly.`;
+                        okEl.hidden = false;
+                        form.reset();
+                    } else {
+                        errEl.textContent = `Message could not be sent automatically. Please email ${TARGET_EMAIL} directly.`;
+                        errEl.hidden = false;
+                    }
+                } catch (_) {
+                    errEl.textContent = `Network error while sending. Please email ${TARGET_EMAIL} directly.`;
+                    errEl.hidden = false;
+                } finally {
+                    btn.disabled = false;
+                    btnLabel.textContent = "Send Message";
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

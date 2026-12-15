@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- Matte Deep Charcoal Background -->
+  <rect width="1080" height="1080" fill="#121316"/>
+
+  <!-- Subtle Swiss Technical Grid Crosshairs (very faint, tactile print feel) -->
+  <g stroke="#22252C" stroke-width="2">
+    <line x1="540" y1="76" x2="540" y2="120"/>
+    <line x1="540" y1="960" x2="540" y2="1004"/>
+    <line x1="76" y1="540" x2="120" y2="540"/>
+    <line x1="960" y1="540" x2="1004" y2="540"/>
+  </g>
+
+  <!-- Outer Precision Circle Frame (safe for Instagram circular crop) -->
+  <circle cx="540" cy="540" r="408" fill="none" stroke="#26282E" stroke-width="4"/>
+
+  <!-- Subtle Dashed Technical Calibration Arcs -->
+  <circle cx="540" cy="540" r="372" fill="none" stroke="#22252C" stroke-width="2" stroke-dasharray="6 14"/>
+
+  <!-- Bold Warm Amber Studio Accent Arc (Top-Right Quadrant) -->
+  <path d="M 540 132 A 408 408 0 0 1 948 540" fill="none" stroke="#E07A3F" stroke-width="8" stroke-linecap="butt"/>
+
+  <!-- Bold Swiss-Analog Vocal Waveform Emblem (7 sculpted bars, iconic at any size) -->
+  <g transform="translate(0, -34)">
+    <!-- Outer left bar -->
+    <rect x="272" y="452" width="44" height="176" rx="22" fill="#2F333C"/>
+    <!-- Mid-left bar -->
+    <rect x="350" y="366" width="48" height="348" rx="24" fill="#F2EFE9"/>
+    <!-- Inner-left bar -->
+    <rect x="432" y="408" width="48" height="264" rx="24" fill="#F2EFE9"/>
+    <!-- Center Hero Peak Bar (Warm Studio Amber) -->
+    <rect x="514" y="294" width="52" height="492" rx="26" fill="#E07A3F"/>
+    <!-- Inner-right bar -->
+    <rect x="600" y="388" width="48" height="304" rx="24" fill="#F2EFE9"/>
+    <!-- Mid-right bar -->
+    <rect x="682" y="426" width="48" height="228" rx="24" fill="#F2EFE9"/>
+    <!-- Outer right bar -->
+    <rect x="764" y="468" width="44" height="144" rx="22" fill="#2F333C"/>
+  </g>
+
+  <!-- Crisp Minimalist Hardware Wordmark & Model Stamp -->
+  <text x="540" y="814"
+        text-anchor="middle"
+        font-family="JetBrains Mono, Consolas, Menlo, monospace"
+        font-size="44"
+        font-weight="700"
+        letter-spacing="12"
+        fill="#F2EFE9">VOCAL MOOD</text>
+
+  <!-- Subtle Amber Record Dot + Model ID -->
+  <circle cx="472" cy="864" r="7" fill="#E07A3F"/>
+  <text x="556" y="873"
+        text-anchor="middle"
+        font-family="JetBrains Mono, Consolas, Menlo, monospace"
+        font-size="26"
+        font-weight="600"
+        letter-spacing="7"
+        fill="#7E8490">VM-01</text>
+</svg>

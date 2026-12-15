@@ -1,0 +1,9 @@
+build/
+.vs/
+.firebase/
+*.user
+firebase-debug*.log
+functions/node_modules/
+functions/protected_downloads/
+website/downloads/*.zip
+The_Signal_Intro_Dry.wav

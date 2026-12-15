@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "freeClaims": {
+      ".read": true,
+      ".write": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
+    },
+    "subscribers": {
+      ".read": false,
+      "$id": {
+        ".write": "!data.exists() && newData.hasChildren(['email', 'createdAt']) && newData.child('email').isString() && newData.child('email').val().contains('@') && newData.child('email').val().length <= 160"
+      }
+    },
+    "contactMessages": {
+      ".read": false,
+      "$id": {
+        ".write": "!data.exists() && newData.hasChildren(['name', 'email', 'message', 'createdAt']) && newData.child('email').isString() && newData.child('email').val().contains('@') && newData.child('message').isString() && newData.child('message').val().length <= 4000"
+      }
+    }
+  }
+}

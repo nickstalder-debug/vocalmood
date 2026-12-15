@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Protected Download — VOCAL MOOD VM-01</title>
+    <link rel="icon" type="image/png" href="assets/logo-mark.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+    <header class="top-nav">
+        <div class="container nav-inner">
+            <a href="index.html" class="brand-wordmark-link" aria-label="VocalMood Home">
+                <img src="assets/logo-wordmark.png" alt="VOCAL MOOD" height="30" style="height:30px;width:auto;" class="brand-wordmark-img">
+            </a>
+
+            <nav class="nav-links" aria-label="Primary">
+                <a href="index.html#features">Features</a>
+                <a href="index.html#demo">Live Demo</a>
+                <a href="index.html#pricing">Pricing</a>
+                <a href="contact.html">Contact</a>
+            </nav>
+
+            <a href="index.html" class="pill-btn pill-stone pill-sm">← Storefront</a>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <div class="container" style="max-width: 720px;">
+            <!-- STATE 1: Verifying Stripe Session -->
+            <div class="editorial-card" id="stateVerifying" hidden>
+                <span class="editorial-kicker">VERIFYING PAYMENT</span>
+                <h1 class="editorial-heading" style="margin-bottom: 12px; font-size: 32px;">Checking your Stripe checkout session...</h1>
+                <p style="color: var(--ink-soft); margin: 0;">Please wait a moment while we verify your payment and unlock your protected Windows &amp; macOS downloads.</p>
+            </div>
+
+            <!-- STATE 2: Locked / No Valid Paid Session -->
+            <div class="editorial-card" id="stateLocked" hidden>
+                <span class="editorial-kicker">PROTECTED DOWNLOAD</span>
+                <h1 class="editorial-heading" style="margin-bottom: 12px; font-size: 34px;">Valid purchase required.</h1>
+                <p id="lockedReason" style="color: var(--ink-soft); margin: 0 0 24px; font-size: 15px;">
+                    This download page is only unlocked after completing a verified Stripe checkout for VocalMood VM-01 ($9).
+                </p>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                    <a href="index.html#pricing" id="lockedBuyBtn" class="pill-btn pill-black pill-lg">
+                        <span>Buy VocalMood — $9</span>
+                        <span class="pill-accent">»</span>
+                    </a>
+                    <a href="contact.html" class="pill-btn pill-stone pill-lg">
+                        Already paid? Contact support »
+                    </a>
+                </div>
+            </div>
+
+            <!-- STATE 3: Verified Paid Session (Downloads Unlocked via /api/download) -->
+            <div class="editorial-card" id="stateUnlocked" hidden>
+                <span class="editorial-kicker">PAYMENT VERIFIED · THANK YOU</span>
+                <h1 class="editorial-heading" style="margin-bottom: 10px; font-size: 34px;">Your VocalMood VM-01 downloads are ready.</h1>
+                <p style="color: var(--ink-soft); margin: 0 0 26px; font-size: 15px;">
+                    <span id="verifiedEmailLine">Your license covers both Windows 64-bit and macOS Universal (Apple Silicon &amp; Intel).</span>
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 30px;">
+                    <a id="dlWinBtn" href="#" class="pill-btn pill-black pill-lg pill-full">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;">
+                            <path d="M3 5.55 10.65 4.5v7.15H3V5.55zm8.5-1.18L21 3v8.65h-9.5V4.37zM3 12.5h7.65v7.15L3 18.6V12.5zm8.5 0H21V21l-9.5-1.37V12.5z"/>
+                        </svg>
+                        <span id="dlWinLabel">Windows 64-bit (v1.1)</span>
+                        <span class="pill-accent">↓</span>
+                    </a>
+
+                    <a id="dlMacBtn" href="#" class="pill-btn pill-black pill-lg pill-full">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;">
+                            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83zM15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"/>
+                        </svg>
+                        <span id="dlMacLabel">macOS Universal (v1.1)</span>
+                        <span class="pill-accent">↓</span>
+                    </a>
+                </div>
+
+                <div style="padding-top: 22px; border-top: 1px solid var(--stone-border); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px;">
+                    <div>
+                        <span class="editorial-kicker" style="margin-bottom: 8px;">WINDOWS 10 / 11</span>
+                        <ol style="margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 13.5px; display: grid; gap: 7px;">
+                            <li>Unzip <code>VocalMood_VM01_v1.1_Windows.zip</code>.</li>
+                            <li>Copy <code>VocalMood.vst3</code> to <code>C:\Program Files\Common Files\VST3\</code>.</li>
+                            <li>Rescan plugins in your DAW, or run <code>VocalMood.exe</code> standalone.</li>
+                        </ol>
+                    </div>
+
+                    <div>
+                        <span class="editorial-kicker" style="margin-bottom: 8px;">MACOS (APPLE SILICON &amp; INTEL)</span>
+                        <ol style="margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 13.5px; display: grid; gap: 7px;">
+                            <li>Unzip <code>VocalMood_VM01_v1.1_macOS.zip</code>.</li>
+                            <li>Copy <code>VocalMood.vst3</code> to <code>/Library/Audio/Plug-Ins/VST3/</code> and <code>VocalMood.component</code> (AU) to <code>/Library/Audio/Plug-Ins/Components/</code>.</li>
+                            <li>Copy <code>VocalMood.app</code> to <code>/Applications/</code>.</li>
+                            <li><strong>First-launch tip (Gatekeeper):</strong> If macOS warns about an unverified developer, open Terminal and run:<br>
+                                <code style="display:inline-block;margin-top:4px;font-size:11.5px;">xattr -cr /Library/Audio/Plug-Ins/VST3/VocalMood.vst3 /Library/Audio/Plug-Ins/Components/VocalMood.component /Applications/VocalMood.app</code>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="assets/logo-wordmark.png" alt="VOCAL MOOD" height="24" style="height:24px;width:auto;" class="footer-wordmark">
+                <span class="footer-copy">VM-01 · v1.1</span>
+            </div>
+
+            <div class="footer-links">
+                <a href="index.html">Home</a>
+                <a href="contact.html">Contact</a>
+                <a href="https://www.instagram.com/vocalmood_vm/" target="_blank" rel="noopener noreferrer" class="social-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>@vocalmood_vm</span>
+                </a>
+                <a href="impressum.html">Impressum</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="config.js?v=9"></script>
+    <script>
+        (async () => {
+            const CFG = window.VOCALMOOD_CONFIG || {};
+            const elVerifying = document.getElementById("stateVerifying");
+            const elLocked = document.getElementById("stateLocked");
+            const elUnlocked = document.getElementById("stateUnlocked");
+            const elLockedReason = document.getElementById("lockedReason");
+            const elLockedBuyBtn = document.getElementById("lockedBuyBtn");
+
+            if (CFG.checkoutUrl && elLockedBuyBtn) {
+                elLockedBuyBtn.href = CFG.checkoutUrl;
+            }
+
+            const showLocked = (reasonText) => {
+                elVerifying.hidden = true;
+                elUnlocked.hidden = true;
+                if (reasonText) elLockedReason.textContent = reasonText;
+                elLocked.hidden = false;
+            };
+
+            const params = new URLSearchParams(window.location.search);
+            const sessionId = (params.get("session_id") || "").trim();
+
+            if (!sessionId || !/^cs_(live|test)_[a-zA-Z0-9_]{16,120}$/.test(sessionId)) {
+                showLocked("Access requires a verified Stripe checkout session. Please complete your $9 purchase first, or contact support if you already paid.");
+                return;
+            }
+
+            elVerifying.hidden = false;
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 9000);
+
+            try {
+                const resp = await fetch(`/api/verify-session?session_id=${encodeURIComponent(sessionId)}`, {
+                    headers: { Accept: "application/json" },
+                    signal: controller.signal
+                });
+
+                const data = await resp.json().catch(() => null);
+                if (!resp.ok || !data || !data.ok || !data.downloads) {
+                    showLocked((data && data.error) || "We could not verify this Stripe checkout session. If you already completed payment, please contact yopikk@yahoo.com with your receipt.");
+                    return;
+                }
+
+                document.getElementById("dlWinBtn").href = data.downloads.win.url;
+                document.getElementById("dlMacBtn").href = data.downloads.mac.url;
+                document.getElementById("dlWinLabel").textContent = `Windows 64-bit (v1.1 · ${data.downloads.win.sizeMb} MB)`;
+                document.getElementById("dlMacLabel").textContent = `macOS Universal (v1.1 · ${data.downloads.mac.sizeMb} MB)`;
+
+                if (data.email) {
+                    document.getElementById("verifiedEmailLine").textContent =
+                        `Payment verified for ${data.email}. Your license covers both Windows 64-bit and macOS Universal (Apple Silicon & Intel).`;
+                }
+
+                elVerifying.hidden = true;
+                elLocked.hidden = true;
+                elUnlocked.hidden = false;
+            } catch (_) {
+                showLocked("Could not reach the payment verification server right now. Please refresh in a moment or contact yopikk@yahoo.com with your Stripe receipt.");
+            } finally {
+                clearTimeout(timer);
+            }
+        })();
+    </script>
+</body>
+</html>
