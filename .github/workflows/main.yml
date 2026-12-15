@@ -36,6 +36,11 @@ jobs:
           codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.component
           codesign --force --deep --sign - dist/VocalMood_macOS/VocalMood.app
 
+                 mkdir -p ~/Library/Audio/Plug-Ins/Components
+       cp -R dist/VocalMood_macOS/VocalMood.component ~/Library/Audio/Plug-Ins/Components/
+       killall -9 AudioComponentRegistrar || true
+       auval -v aufx Vm01 Vmod
+
           cat << 'EOF' > dist/VocalMood_macOS/INSTALL_MAC.txt
           ======================================================================
             VOCAL MOOD // VM-01 (v1.0.0 — macOS Universal: Apple Silicon & Intel)
